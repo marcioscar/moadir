@@ -2,7 +2,7 @@ import { redirect, Form, useActionData, useNavigation } from "react-router";
 import { ClipboardList, Loader2 } from "lucide-react";
 import type { Route } from "./+types/encomendas.nova";
 import { requireUsuario } from "~/lib/auth.server";
-import { criarEncomenda } from "~/lib/api";
+import { criarEncomenda } from "~/db/gravacoes.server";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
@@ -23,7 +23,7 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  await requireUsuario(request);
+  const usuario = await requireUsuario(request);
   const fd = await request.formData();
 
   const get = (k: string) => String(fd.get(k) ?? "");
@@ -48,7 +48,7 @@ export async function action({ request }: Route.ActionArgs) {
     pr23: getNum("pr23"),
     pr24: getNum("pr24"),
     pr25: getNum("pr25"),
-  });
+  }, usuario.email);
 
   if (resultado.erro) {
     return { erro: resultado.erro };

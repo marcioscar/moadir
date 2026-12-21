@@ -28,6 +28,22 @@ FEC NEW httpargs,httprsp,pe,v,q SET pe=^EEN(a,b,id),q=+$PIECE(pe,"^",5)
  . SET httpargs("id")=id DO planilha^APIPLANILHA WRITE "fechada|",id,";",v,"|",httprsp(1),!
  SET ^EEN(a,b,id)=pe
  QUIT
+consultas ; respostas completas da API, como o site as recebe
+ NEW a,b,id,p,i,httpargs,httprsp
+ DO PEDE("clientes","","list^APICLI"),PEDE("clientes","nome=plast;limite=7","list^APICLI")
+ DO PEDE("produtos","","list^APIPRD"),PEDE("produtos","nome=tinta;limite=5","list^APIPRD")
+ DO PEDE("fatores","ultimas=20","list^APIFAT")
+ FOR p="limite=2000","limite=2000;desc=1","abertos=1","desc=1;limite=30","estado=8;limite=8;desc=1;idmax=5000","estado=0","cliente=5881" DO PEDE("encomendas",p,"list^APIEEN")
+ FOR p="ini=1;fim=0","ini=5;fim=20","ini=22;fim=0" DO PEDE("dcp",p,"list^APIDCP")
+ FOR p="dini=2000-01-01;dfim=2030-12-31","dini=2026-03-01;dfim=2026-05-15" DO PEDE("relatorio",p,"rj^APIRELHTML")
+ DO PEDE("orcamento","i1cod=SBNI5;i1qtd=150;i1l=30;i1c=40;i1e=0.01;i1tinta=309;i2cod=SAN;i2qtd=0;i2l=20;i2c=30;i2e=0.008","calc^APIORC")
+ FOR id=0:1:8200 DO PEDE("cliente","id="_id,"buscar^APICLI")
+ FOR id=1:1:9100 DO PEDE("detalhe","id="_id,"detalhe^APIEEN"),PEDE("guiaserv","id="_id,"buscar^APIGSM"),PEDE("produto","id="_id,"buscar^APIPRD")
+ QUIT
+PEDE(nome,args,rot) NEW i,httpargs,httprsp,x
+ FOR i=1:1:$LENGTH(args,";") SET x=$PIECE(args,";",i) IF x'="" SET httpargs($PIECE(x,"=",1))=$PIECE(x,"=",2)
+ DO @rot WRITE nome,"|",args,"|",httprsp(1),!
+ QUIT
 guia ;
  DO ID("GUI") QUIT
 GUI NEW httpargs,httprsp,v,p,k

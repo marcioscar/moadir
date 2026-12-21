@@ -3,13 +3,8 @@ import { useFetcher, Link } from "react-router";
 import { Factory, TrendingUp, TrendingDown, FileSpreadsheet, Pencil, ClipboardList } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import type { Route } from "./+types/fila";
-import {
-  listarEncomendas,
-  type Encomenda,
-  type EncomendaDetalhe,
-  type MovimentoGSF,
-  type PlanilhaCusto,
-} from "~/lib/api";
+import { listarEncomendas } from "~/db/consultas.server";
+import type { Encomenda, EncomendaDetalhe, MovimentoGSF, PlanilhaCusto } from "~/lib/api";
 import { requireUsuario } from "~/lib/auth.server";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";

@@ -1,7 +1,9 @@
 import type { Route } from "./+types/api.clientes";
-import { listarClientes } from "~/lib/api";
+import { listarClientes } from "~/db/consultas.server";
+import { requireUsuario } from "~/lib/auth.server";
 
 export async function loader({ request }: Route.LoaderArgs) {
+  await requireUsuario(request);
   const url = new URL(request.url);
   const nome = url.searchParams.get("nome") ?? "";
   const limite = Math.min(Number(url.searchParams.get("limite") ?? 20), 50);

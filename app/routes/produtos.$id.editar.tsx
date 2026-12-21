@@ -2,7 +2,8 @@ import { redirect } from "react-router";
 import { PackagePlus } from "lucide-react";
 import type { Route } from "./+types/produtos.$id.editar";
 import { requireMinRole } from "~/lib/auth.server";
-import { alterarProduto, obterProduto } from "~/lib/api";
+import { obterProduto } from "~/db/consultas.server";
+import { alterarProduto } from "~/db/gravacoes.server";
 import { ProdutoFormulario } from "~/components/produto-formulario";
 
 export const handle = { title: "Editar Produto" };
@@ -20,7 +21,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
-  await requireMinRole(request, "gerente");
+  const usuario = await requireMinRole(request, "gerente");
   const id = Number(params.id);
   if (!id) throw new Response("ID inválido", { status: 400 });
 
@@ -38,7 +39,7 @@ export async function action({ request, params }: Route.ActionArgs) {
     origem: get("origem"),
     classifFiscal: get("classifFiscal"),
     tributadoIpi: get("tributadoIpi"),
-  });
+  }, usuario.email);
 
   if (resultado.erro) {
     return { erro: resultado.erro };

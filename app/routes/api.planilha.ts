@@ -1,7 +1,9 @@
 import type { Route } from "./+types/api.planilha";
-import { obterPlanilha } from "~/lib/api";
+import { obterPlanilha } from "~/db/consultas.server";
+import { requireUsuario } from "~/lib/auth.server";
 
 export async function loader({ request }: Route.LoaderArgs) {
+  await requireUsuario(request);
   const url = new URL(request.url);
   const id = Number(url.searchParams.get("id"));
   if (!id) {

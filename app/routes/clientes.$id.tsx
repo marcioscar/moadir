@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { ArrowLeft } from "lucide-react";
 import type { Route } from "./+types/clientes.$id";
-import { obterCliente } from "~/lib/api";
+import { obterCliente } from "~/db/consultas.server";
 import { requireMinRole } from "~/lib/auth.server";
 import { Button } from "~/components/ui/button";
 import {

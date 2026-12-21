@@ -1,11 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useFetcher } from "react-router";
 import type { Route } from "./+types/orcamento";
-import {
-  calcularOrcamento,
-  type OrcamentoItemInput,
-  type OrcamentoResposta,
-} from "~/lib/api";
+import { calcularOrcamento } from "~/db/consultas.server";
+import type { OrcamentoItemInput, OrcamentoResposta } from "~/lib/api";
 import { requireUsuario } from "~/lib/auth.server";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";

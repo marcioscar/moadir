@@ -30,7 +30,7 @@ const ORDEM = [
   "pedidos_compra", "pedido_compra_itens", "prejuizos_semana", "prejuizos_historico",
   "extrusoras", "extrusora_resinas", "extrusora_cargas",
 ];
-const CONTROLE = ["importacoes", "importacao_ocorrencias", "usuarios"];
+const CONTROLE = ["importacoes", "importacao_ocorrencias", "usuarios", "auditoria"];
 const doEsquema = Object.values(schema).filter((t) => is(t, PgTable)).map((t) => getTableName(t as PgTable));
 const esquecida = doEsquema.find((t) => !ORDEM.includes(t) && !CONTROLE.includes(t));
 if (esquecida) throw new Error(`A tabela ${esquecida} não está na ordem de importação.`);
@@ -68,10 +68,9 @@ if (!simular) {
     await c.query("BEGIN");
     const { rows: [ja] } = await c.query(`
       SELECT (SELECT count(*) FROM encomendas) + (SELECT count(*) FROM clientes) AS linhas,
-             (SELECT count(*) FROM encomendas WHERE legado IS NULL) + (SELECT count(*) FROM guias WHERE legado IS NULL) +
-             (SELECT count(*) FROM clientes WHERE legado1 IS NULL) + (SELECT count(*) FROM movimentos_estoque WHERE legado_dia IS NULL) AS novas`);
+             (SELECT count(*) FROM auditoria) AS novas`);
     if (Number(ja.novas) > 0)
-      throw new Error("O banco já tem registros criados pelo sistema novo; recarregar apagaria esse trabalho.");
+      throw new Error("O site já gravou neste banco; recarregar apagaria esse trabalho.");
     if (Number(ja.linhas) > 0 && !args.includes("--recarregar"))
       throw new Error("O banco já tem dados. Use --recarregar para substituir pela carga deste arquivo.");
     await c.query(`TRUNCATE ${[...ORDEM, "importacao_ocorrencias", "importacoes"].map((t) => `"${t}"`).join(",")} RESTART IDENTITY`);

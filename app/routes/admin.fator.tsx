@@ -1,6 +1,7 @@
 import { Form, useActionData, useLoaderData } from "react-router";
 import type { Route } from "./+types/admin.fator";
-import { definirFator, listarFatores } from "~/lib/api";
+import { listarFatores } from "~/db/consultas.server";
+import { definirFator } from "~/db/gravacoes.server";
 import { requireAdmin } from "~/lib/auth.server";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
@@ -28,7 +29,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  await requireAdmin(request);
+  const usuario = await requireAdmin(request);
   const form = await request.formData();
   const ano = String(form.get("ano") ?? "").trim().padStart(2, "0");
   const semana = String(form.get("semana") ?? "").trim().padStart(2, "0");
@@ -42,7 +43,7 @@ export async function action({ request }: Route.ActionArgs) {
   }
 
   const chave = ano + semana;
-  const res = await definirFator(chave, valor);
+  const res = await definirFator(chave, valor, usuario.email);
   if (!res.ok) return { ok: false as const, erro: res.erro ?? "Erro ao salvar." };
   return { ok: true as const, semana: res.semana, fator: res.fator };
 }

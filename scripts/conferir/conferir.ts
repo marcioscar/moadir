@@ -49,6 +49,7 @@ function comparar(secao: string, chave: string, esperado: Record<string, unknown
 }
 const num = (s: string | undefined) => Number(s || 0);
 let fatorHoje = 0;
+const corrigidas = new Set<number>();
 const repetidos = new Set<number>();
 /** O MUMPS escreve 0,5 como ".5" e deixa passar TAB dentro de textos. */
 const lerJson = (s: string) =>
@@ -114,6 +115,11 @@ for (const linha of linhas) {
   } else if (secao === "guia") {
     if (saida[0].startsWith("ERRO")) { comparar(secao, entrada, { erro: saida[0] }, {}); continue; }
     const e = encomendas.get(num(p[0]))!;
+    // o legado lê "0,06" como 0,006; aqui isso foi corrigido de propósito
+    if (!/^\d{3}(?!\d)/.test((e.produto.split(" ")[1] ?? "").toUpperCase().split("X")[2]?.split(",")[1] ?? "000")) {
+      corrigidas.add(e.id);
+      continue;
+    }
     const g = saida[0].split("^");
     const [dupla, gramasMetro] = saida[1].split(";");
     const r = calcularGuia({
@@ -147,6 +153,7 @@ for (const [s, r] of Object.entries(conta)) {
   r.exemplos.forEach((x) => console.log(`    ${x.slice(0, 600)}`));
 }
 if (repetidos.size) console.log(`Códigos com letra fora da conferência: ${[...repetidos].join(", ")}`);
+if (corrigidas.size) console.log(`Encomendas com espessura corrigida, fora da conferência da guia: ${corrigidas.size}`);
 const SECOES = ["semana", "indice", "produtos", "planilha", "fechada", "orcamento", "guia", "consumo"];
 const faltou = SECOES.filter((s) => !conta[s]);
 if (faltou.length) throw new Error(`O gabarito não tem: ${faltou.join(", ")}`);

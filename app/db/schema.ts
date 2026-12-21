@@ -25,6 +25,8 @@ import {
 //    reaproveitava números de encomenda; o número fica sempre, o vínculo só se confere.
 const quantidade = (nome: string) =>
   numeric(nome, { precision: 15, scale: 3, mode: "number" });
+const medida = (nome: string) =>
+  numeric(nome, { precision: 9, scale: 2, mode: "number" });
 const idAuto = () =>
   bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity();
 const centavos = (nome: string) => bigint(nome, { mode: "number" });
@@ -191,11 +193,11 @@ export const guias = pgTable(
     dataEntrega: date("data_entrega"),
     /** peças, ou gramas quando a encomenda é em KG */
     quantidadeBruta: bigint("quantidade_bruta", { mode: "number" }).notNull(),
-    larguraMm: integer("largura_mm"),
-    comprimentoMm: integer("comprimento_mm"),
-    espessura: integer("espessura"),
+    larguraMm: medida("largura_mm"),
+    comprimentoMm: medida("comprimento_mm"),
+    espessura: medida("espessura"),
     metros: integer("metros"),
-    larguraExtrusaoMm: integer("largura_extrusao_mm"),
+    larguraExtrusaoMm: medida("largura_extrusao_mm"),
     sanfonaTipo: text("sanfona_tipo"),
     sanfonaMm: integer("sanfona_mm"),
     cintados: integer("cintados"),
@@ -434,6 +436,21 @@ export const usuarios = pgTable(
       sql`${t.role} IN ('admin','gerente','operador')`,
     ),
   ],
+);
+
+/** Quem mudou o quê. `antes` e `depois` guardam o registro inteiro. */
+export const auditoria = pgTable(
+  "auditoria",
+  {
+    id: idAuto(),
+    quando: timestamp("quando", { withTimezone: true }).notNull().defaultNow(),
+    autor: text("autor").notNull(),
+    acao: text("acao").notNull(),
+    chave: text("chave").notNull(),
+    antes: jsonb("antes"),
+    depois: jsonb("depois"),
+  },
+  (t) => [index("auditoria_chave_idx").on(t.acao, t.chave), index("auditoria_quando_idx").on(t.quando)],
 );
 
 // ── Controle da importação ───────────────────────────────────────────────────

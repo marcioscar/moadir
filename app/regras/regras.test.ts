@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { dec, paraBruto } from "./decimal.ts";
 import { calcularConsumo, valorDoConsumo } from "./estoque.ts";
 import { calcularGuia, medidasDoProduto } from "./guia.ts";
+import { normalizarDimensoes } from "../lib/produto.ts";
 import { calcularItemOrcamento } from "./orcamento.ts";
 import { calcularPlanilha } from "./planilha.ts";
 import { indiceDoPreco, precoDoIndice } from "./precos.ts";
@@ -89,6 +90,17 @@ test("medidas saem do nome do produto", () => {
     [m.largura.numero(), m.comprimento.numero(), m.espessura.numero(), m.cores, m.solda],
     [300, 405, 10, 2, "SL"],
   );
+});
+
+test("espessura com duas casas vale o mesmo que com três", () => {
+  const milesimos = (p: string) => medidasDoProduto(p).espessura.numero();
+  assert.equal(milesimos("SFBN 60X80X0,06 texto"), 60);
+  assert.equal(milesimos("SFBN 60X80X0,060"), 60);
+  assert.equal(milesimos("SFBN 60X80X0,0125"), 12.5);
+  assert.equal(milesimos("SFBN 60X80"), 0);
+  assert.equal(normalizarDimensoes("60 x 80 x 0,06 TEXTO"), "60X80X0,060 TEXTO");
+  assert.equal(normalizarDimensoes("60x80,5x0,008"), "60X80,5X0,008");
+  assert.equal(normalizarDimensoes("74X0,08"), "74X0,08");
 });
 
 test("guia: metros e pesos", () => {

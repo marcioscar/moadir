@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { Users } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import type { Route } from "./+types/clientes";
-import { listarClientes } from "~/lib/api";
+import { listarClientes } from "~/db/consultas.server";
 import { requireMinRole } from "~/lib/auth.server";
 import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";

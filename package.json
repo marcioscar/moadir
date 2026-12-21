@@ -6,11 +6,12 @@
     "build": "react-router build",
     "dev": "react-router dev",
     "start": "react-router-serve ./build/server/index.js",
-    "tunel": "ssh -C -N -o ExitOnForwardFailure=yes -L 9080:127.0.0.1:9080 -L 5433:127.0.0.1:5432 Moadir",
+    "tunel": "ssh -C -N -o ExitOnForwardFailure=yes -L 5433:127.0.0.1:5432 Moadir",
     "banco:gerar": "drizzle-kit generate",
     "banco:migrar": "node --env-file-if-exists=.env scripts/banco/migrar.ts",
     "importar": "node --env-file-if-exists=.env scripts/importar/importar.ts",
     "conferir": "node --env-file-if-exists=.env scripts/conferir/conferir.ts",
+    "testar-gravacoes": "node --env-file-if-exists=.env scripts/conferir/gravacoes.ts",
     "test": "node --test \"scripts/**/*.test.ts\" \"app/regras/*.test.ts\"",
     "typecheck": "react-router typegen && tsc"
   },

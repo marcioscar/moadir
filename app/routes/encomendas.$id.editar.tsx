@@ -2,7 +2,8 @@ import { redirect, useActionData } from "react-router";
 import { ClipboardList } from "lucide-react";
 import type { Route } from "./+types/encomendas.$id.editar";
 import { requireUsuario } from "~/lib/auth.server";
-import { buscarDetalheEncomenda, alterarEncomenda } from "~/lib/api";
+import { buscarDetalheEncomenda } from "~/db/consultas.server";
+import { alterarEncomenda } from "~/db/gravacoes.server";
 import { EncomendaFormulario } from "~/components/encomenda-formulario";
 
 export const handle = { title: "Editar Encomenda" };
@@ -20,7 +21,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
-  await requireUsuario(request);
+  const usuario = await requireUsuario(request);
   const id = Number(params.id);
   if (!id) throw new Response("ID inválido", { status: 400 });
 
@@ -47,7 +48,7 @@ export async function action({ request, params }: Route.ActionArgs) {
     pr23: getNum("pr23"),
     pr24: getNum("pr24"),
     pr25: getNum("pr25"),
-  });
+  }, usuario.email);
 
   if (resultado.erro) {
     return { erro: resultado.erro };

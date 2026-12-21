@@ -3,11 +3,9 @@ import { Form, Link, useNavigation } from "react-router";
 import { ArrowLeft, Loader2, PackagePlus } from "lucide-react";
 import type { Route } from "./+types/encomendas.$id.consumo";
 import { requireUsuario } from "~/lib/auth.server";
-import {
-  buscarDetalheEncomenda,
-  lancarConsumo,
-  type MovimentoGSF,
-} from "~/lib/api";
+import { buscarDetalheEncomenda } from "~/db/consultas.server";
+import { lancarConsumo } from "~/db/gravacoes.server";
+import type { MovimentoGSF } from "~/lib/api";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
@@ -37,7 +35,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
-  await requireUsuario(request);
+  const usuario = await requireUsuario(request);
   const id = Number(params.id);
   if (!id) throw new Response("ID inválido", { status: 400 });
 
@@ -59,7 +57,7 @@ export async function action({ request, params }: Route.ActionArgs) {
     quantidade,
     reg: reg || undefined,
     data: data || undefined,
-  });
+  }, usuario.email);
 
   if (resultado.erro) return { erro: resultado.erro };
   return { ok: true };

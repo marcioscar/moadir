@@ -3,12 +3,9 @@ import { Form, Link, redirect, useFetcher, useNavigation } from "react-router";
 import { ClipboardList, Loader2, Pencil, Printer } from "lucide-react";
 import type { Route } from "./+types/guia-servico.$id";
 import { requireUsuario } from "~/lib/auth.server";
-import {
-  buscarGuiaServico,
-  salvarGuiaServico,
-  type ComposicaoItem,
-  type Produto,
-} from "~/lib/api";
+import { buscarGuiaServico } from "~/db/consultas.server";
+import { salvarGuiaServico } from "~/db/gravacoes.server";
+import type { ComposicaoItem, Produto } from "~/lib/api";
 import {
   MATERIAIS,
   TIPOS_POR_MATERIAL,
@@ -48,7 +45,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
-  await requireUsuario(request);
+  const usuario = await requireUsuario(request);
   const id = Number(params.id);
   if (!id) throw new Response("ID inválido", { status: 400 });
 
@@ -76,7 +73,7 @@ export async function action({ request, params }: Route.ActionArgs) {
     pigPesoKg: getNum("pigPesoKg"),
     refile: get("refile") as "" | "C" | "1" | "2",
     tratamento: get("tratamento") as "" | "F" | "FV",
-  });
+  }, usuario.email);
 
   if (resultado.erro) {
     return { erro: resultado.erro };

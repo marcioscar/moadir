@@ -1,7 +1,8 @@
 import { Link, useNavigate } from "react-router";
 import { ArrowLeft, FileSpreadsheet, PackagePlus, Printer } from "lucide-react";
 import type { Route } from "./+types/planilha.$id";
-import { obterPlanilha, type MovimentoPlanilha } from "~/lib/api";
+import { obterPlanilha } from "~/db/consultas.server";
+import type { MovimentoPlanilha } from "~/lib/api";
 import { requireUsuario } from "~/lib/auth.server";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";

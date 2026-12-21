@@ -20,3 +20,11 @@ cd "$DEST"
 docker compose up -d --wait --wait-timeout 120
 systemctl daemon-reload
 systemctl enable --now moadir-backup.timer
+
+# O site lê o endereço do banco de secrets.env (só root e o systemd leem).
+SEGREDOS=/opt/moadir/secrets.env
+if [[ -f "$SEGREDOS" ]] && ! grep -q '^DATABASE_URL=' "$SEGREDOS"; then
+  printf 'DATABASE_URL=postgres://moadir:%s@127.0.0.1:5432/moadir\n' \
+    "$(grep '^APP_PASSWORD=' "$DEST/.env" | cut -d= -f2)" >> "$SEGREDOS"
+  echo "DATABASE_URL gravada em $SEGREDOS; reinicie o moadir"
+fi

@@ -2,7 +2,7 @@ import { redirect } from "react-router";
 import { PackagePlus } from "lucide-react";
 import type { Route } from "./+types/produtos.novo";
 import { requireMinRole } from "~/lib/auth.server";
-import { criarProduto } from "~/lib/api";
+import { criarProduto } from "~/db/gravacoes.server";
 import { ProdutoFormulario } from "~/components/produto-formulario";
 
 export const handle = { title: "Novo Produto" };
@@ -17,7 +17,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  await requireMinRole(request, "gerente");
+  const usuario = await requireMinRole(request, "gerente");
 
   const fd = await request.formData();
   const get = (k: string) => String(fd.get(k) ?? "");
@@ -35,7 +35,7 @@ export async function action({ request }: Route.ActionArgs) {
     classifFiscal: get("classifFiscal"),
     tributadoIpi: get("tributadoIpi"),
     modeloId: getNum("modeloId") || undefined,
-  });
+  }, usuario.email);
 
   if (resultado.erro) {
     return { erro: resultado.erro };

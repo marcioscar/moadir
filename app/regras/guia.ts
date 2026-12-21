@@ -13,8 +13,8 @@ export function medidasDoProduto(produto: string) {
   return {
     largura: milimetros(partes[0]),
     comprimento: milimetros(partes[1]),
-    // vale o que vem depois da vírgula: 0,010 → 10, mas 0,01 → 1 (como no legado)
-    espessura: numeroInicial((partes[2] ?? "").split(",")[1] ?? ""),
+    // em milésimos: 0,010 → 10 e 0,06 → 60 (o legado lia 0,06 como 6)
+    espessura: dec(`0.${/^\d*/.exec((partes[2] ?? "").split(",")[1] ?? "")![0]}`).vezes(1000),
     cores: produto[4] === "I" ? numeroInicial(produto[5] ?? "").numero() : 0,
     solda: produto.startsWith("SL") ? ("SL" as const) : ("SF" as const),
   };

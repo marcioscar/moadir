@@ -3,7 +3,7 @@ import { Form, Link, useNavigation } from "react-router";
 import { ChevronDown, ChevronRight, Download, Printer, TrendingDown } from "lucide-react";
 import type { ColumnDef, Row } from "@tanstack/react-table";
 import type { Route } from "./+types/prejuizos";
-import { listarDcp } from "~/lib/api";
+import { listarDcp } from "~/db/consultas.server";
 import { requireMinRole } from "~/lib/auth.server";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";

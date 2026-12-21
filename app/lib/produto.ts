@@ -68,11 +68,13 @@ export function parseProduto(produto: string) {
 
 // Deixa "10 x 10 x 0,010" / "10X10X0,010" / "10×10×0,010" no formato
 // canônico "10X10X0,010", que é o que o backend (MUMPS, case-sensitive)
-// espera pra calcular metros/peso corretamente.
+// espera pra calcular metros/peso corretamente. A espessura vai sempre com três
+// casas: o legado lê "0,06" como 6 milésimos em vez de 60.
 export function normalizarDimensoes(dimensoes: string) {
   return dimensoes
     .trim()
-    .replace(/\s*[xX×]\s*/g, "X");
+    .replace(/\s*[xX×]\s*/g, "X")
+    .replace(/^([^X]*X[^X]*X\d*,)(\d{1,2})(?!\d)/, (_, antes, casas) => antes + casas.padEnd(3, "0"));
 }
 
 // "19,5X31X0,016" -> { larCm: 19.5, comCm: 31, espCm: 0.016 }

@@ -1,7 +1,7 @@
 import { Link, redirect } from "react-router";
 import type { ColumnDef } from "@tanstack/react-table";
 import type { Route } from "./+types/dashboard";
-import { listarEncomendas } from "~/lib/api";
+import { listarEncomendas } from "~/db/consultas.server";
 import { requireUsuario } from "~/lib/auth.server";
 import { ChartEstagio } from "~/components/chart-estagio";
 import { ChartTopClientes } from "~/components/chart-top-clientes";

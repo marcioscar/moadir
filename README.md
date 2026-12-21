@@ -23,8 +23,12 @@ pnpm run typecheck    # valida tipos (roda também no CI)
 pnpm run build        # build de produção
 ```
 
-A API padrão é a pública (`http://2.25.175.240:9080`); pode sobrescrever com a
-variável de ambiente `API_BASE`.
+Os dados ficam no PostgreSQL da VPS, que só responde dentro dela. Para desenvolver,
+abra o túnel com `pnpm run tunel` e defina `DATABASE_URL` no `.env` (veja
+`scripts/banco/conexao.ts`). Atenção: esse é o banco de produção.
+
+Mudou `app/db/schema.ts`? Rode `pnpm run banco:gerar` e `pnpm run banco:migrar` antes
+do push: a publicação não aplica migrações.
 
 ## Deploy
 
@@ -44,7 +48,9 @@ Estrutura de deploy em [`deploy/`](deploy/): `setup.sh` (provisiona/atualiza),
 app/
   routes/           # páginas (dashboard, clientes, produtos, relatorio)
   components/ui/     # shadcn + DataTable reutilizável
-  lib/api.ts         # cliente HTTP da API do ERP
+  db/                # esquema, consultas e gravações no PostgreSQL
+  regras/            # cálculos de custo, preço, guia, orçamento e consumo
+  lib/api.ts         # formatos trocados entre servidor e telas
 deploy/              # scripts e configs de deploy (systemd, nginx)
 docs/                # documentação
 ```
