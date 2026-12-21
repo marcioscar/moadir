@@ -3,6 +3,8 @@ import { Form, Link, redirect, useFetcher, useNavigation } from "react-router";
 import { ClipboardList, Loader2, Pencil, Printer } from "lucide-react";
 import type { Route } from "./+types/guia-servico.$id";
 import { requireUsuario } from "~/lib/auth.server";
+import { enderecosDoQr } from "~/lib/qr.server";
+import { MAQUINAS } from "~/regras/horas.ts";
 import { buscarGuiaServico } from "~/db/consultas.server";
 import { salvarGuiaServico } from "~/db/gravacoes.server";
 import type { ComposicaoItem, Produto } from "~/lib/api";
@@ -42,9 +44,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   await requireUsuario(request);
   const id = Number(params.id);
   if (!id) throw new Response("ID inválido", { status: 400 });
-  // o QR impresso precisa do endereço público, mesmo que a guia seja aberta por outro
-  const siteUrl = process.env.SITE_URL ?? "https://fabrica.empacatacadista.com.br";
-  return { ...(await buscarGuiaServico(id)), siteUrl };
+  return { ...(await buscarGuiaServico(id)), enderecosQr: enderecosDoQr(id, Object.keys(MAQUINAS).map(Number)) };
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
@@ -155,7 +155,7 @@ function CabecalhoDados({
   encomendaId: number;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+    <div className="grid flex-1 grid-cols-2 gap-4 sm:grid-cols-4">
       <Campo label="Data do Pedido" value={fmtData(encomenda.dataPedido)} />
       <Campo label="Encomenda de" value={encomenda.clienteNome} />
       <Campo label="Código Cliente" value={encomenda.clienteId} />
@@ -185,7 +185,7 @@ export default function GuiaServicoPage({
   const salvando = nav.state === "submitting";
   const erro = (actionData as { erro?: string } | undefined)?.erro;
 
-  const { encomendaId, existeGuia, encomenda, guia, siteUrl } = loaderData;
+  const { encomendaId, existeGuia, encomenda, guia, enderecosQr } = loaderData;
   const [modo, setModo] = React.useState<"editar" | "visualizar">(
     existeGuia ? "visualizar" : "editar",
   );
@@ -780,20 +780,25 @@ export default function GuiaServicoPage({
       ) : (
         guia && (
           <div className="space-y-8 print:space-y-0">
+            <style>{"@page { size: A4 portrait; margin: 10mm; }"}</style>
             <GuiaUniex
               encomendaId={encomendaId}
               encomenda={encomenda}
               guia={guia}
-              siteUrl={siteUrl}
+              enderecosQr={enderecosQr}
               tipoNome={tipoNome}
               materialNome={materialNome}
               dim={dim}
             />
+            {/* filme tratado também vai para a impressão */}
+            {(coresDoProduto(encomenda.produto) || guia.tratamento) && (
+              <GuiaImpressao encomendaId={encomendaId} encomenda={encomenda} guia={guia} enderecosQr={enderecosQr} />
+            )}
             <GuiaUnicort
               encomendaId={encomendaId}
               encomenda={encomenda}
               guia={guia}
-              siteUrl={siteUrl}
+              enderecosQr={enderecosQr}
               tipoNome={tipoNome}
               materialNome={materialNome}
               solda={solda}
@@ -803,14 +808,14 @@ export default function GuiaServicoPage({
               encomendaId={encomendaId}
               encomenda={encomenda}
               guia={guia}
-              siteUrl={siteUrl}
+              enderecosQr={enderecosQr}
               tipoNome={tipoNome}
             />
             <RequisicaoUnimat
               encomendaId={encomendaId}
               encomenda={encomenda}
               guia={guia}
-              siteUrl={siteUrl}
+              enderecosQr={enderecosQr}
             />
           </div>
         )
@@ -823,14 +828,23 @@ type SecaoProps = {
   encomendaId: number;
   encomenda: Route.ComponentProps["loaderData"]["encomenda"];
   guia: NonNullable<Route.ComponentProps["loaderData"]["guia"]>;
-  siteUrl: string;
+  enderecosQr: Record<number, string>;
 };
+
+/** Uma etapa por folha. Nada de flex em volta: o Safari não quebra página dentro dele. */
+function Folha({ children }: { children: React.ReactNode }) {
+  return (
+    <Card className="print:block print:break-inside-avoid print:overflow-visible print:rounded-none print:p-0 print:ring-0 print:not-last:break-after-page">
+      <CardContent className="space-y-5 pt-6 print:space-y-4 print:p-0">{children}</CardContent>
+    </Card>
+  );
+}
 
 function GuiaUniex({
   encomendaId,
   encomenda,
   guia,
-  siteUrl,
+  enderecosQr,
   tipoNome,
   materialNome,
   dim,
@@ -850,14 +864,15 @@ function GuiaUniex({
     : null;
 
   return (
-    <Card className="print:break-after-page print:rounded-none print:border-0 print:shadow-none">
-      <CardContent className="space-y-5 pt-6 print:pt-0">
+    <Folha>
         <CabecalhoImpresso
           titulo="Guia de Serviço UNIEX — Extrusão"
           via={viaLabel(guia.via)}
         />
-        <CabecalhoDados encomenda={encomenda} encomendaId={encomendaId} />
-        <QrHoras siteUrl={siteUrl} encomendaId={encomendaId} maquinas={[1]} />
+        <div className="flex items-start justify-between gap-4">
+          <CabecalhoDados encomenda={encomenda} encomendaId={encomendaId} />
+          <QrHoras enderecos={enderecosQr} maquina={1} />
+        </div>
 
         <div>
           <p className="mb-2 text-xs font-medium text-muted-foreground">
@@ -957,8 +972,7 @@ function GuiaUniex({
             </span>
           </p>
         </div>
-      </CardContent>
-    </Card>
+    </Folha>
   );
 }
 
@@ -980,11 +994,42 @@ function ChecklistItem({ marcado, texto }: { marcado: boolean; texto: string }) 
   );
 }
 
+/** Cores do código do produto: "SLBNI4+4 ..." são 4 na frente e 4 no verso. */
+const coresDoProduto = (produto: string) => /^[A-Z]+I(\d+)(?:\+(\d+))?/.exec(produto);
+
+function GuiaImpressao({ encomendaId, encomenda, guia, enderecosQr }: SecaoProps) {
+  const cores = coresDoProduto(encomenda.produto);
+  return (
+    <Folha>
+      <CabecalhoImpresso titulo="Guia de Serviço — Impressão" via={viaLabel(guia.via)} />
+      <div className="flex">
+        <CabecalhoDados encomenda={encomenda} encomendaId={encomendaId} />
+      </div>
+      <div className="grid grid-cols-4 gap-4 rounded-lg bg-muted/50 p-4">
+        <Campo label="Cores na frente" value={cores?.[1] ?? "—"} />
+        <Campo label="Cores no verso" value={cores?.[2] ?? "—"} />
+        <Campo label="Imprimir" value={`${metros(guia.metrosExtrudar)} m`} />
+        <Campo label="Largura do filme" value={`${cm(guia.larguraExtrusaoCm)} cm`} />
+      </div>
+      {/* um embaixo do outro, para o celular não ler o código vizinho */}
+      {[5, 2, 3].map((m) => (
+        <div key={m} className="flex items-center gap-8 border-t pt-4">
+          <QrHoras enderecos={enderecosQr} maquina={m} />
+          <div className="flex-1 space-y-6 text-sm text-muted-foreground">
+            <p className="border-b border-dotted pb-1">Operador:</p>
+            <p className="border-b border-dotted pb-1">Observação:</p>
+          </div>
+        </div>
+      ))}
+    </Folha>
+  );
+}
+
 function GuiaUnicort({
   encomendaId,
   encomenda,
   guia,
-  siteUrl,
+  enderecosQr,
   tipoNome,
   materialNome,
   solda,
@@ -995,17 +1040,16 @@ function GuiaUnicort({
   solda: "SL" | "SF";
   pigmentado: boolean;
 }) {
-  // "SPBNI2 ..." = 2 cores; o filme tratado também vai para a impressão
-  const impresso = /^[A-Z]+I\d/.test(encomenda.produto) || guia.tratamento !== "";
   return (
-    <Card className="print:break-after-page print:rounded-none print:border-0 print:shadow-none">
-      <CardContent className="space-y-5 pt-6 print:pt-0">
+    <Folha>
         <CabecalhoImpresso
           titulo="Guia de Serviço UNICORT — Corte/Solda"
           via={viaLabel(guia.via)}
         />
-        <CabecalhoDados encomenda={encomenda} encomendaId={encomendaId} />
-        <QrHoras siteUrl={siteUrl} encomendaId={encomendaId} maquinas={[4]} />
+        <div className="flex items-start justify-between gap-4">
+          <CabecalhoDados encomenda={encomenda} encomendaId={encomendaId} />
+          <QrHoras enderecos={enderecosQr} maquina={4} />
+        </div>
 
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           <Campo label="Tipo" value={tipoNome} />
@@ -1032,15 +1076,7 @@ function GuiaUnicort({
           <Campo label="Cintar com" value={guia.cintados} />
           <Campo label="Empacotar de" value={`${guia.pacotes} unidades`} />
         </div>
-
-        {/* longe do QR do corte, para o celular não ler um pelo outro */}
-        {impresso && (
-          <div className="pt-6">
-            <QrHoras siteUrl={siteUrl} encomendaId={encomendaId} maquinas={[5, 2, 3]} />
-          </div>
-        )}
-      </CardContent>
-    </Card>
+    </Folha>
   );
 }
 
@@ -1051,8 +1087,7 @@ function GuiaUnipac({
   tipoNome,
 }: SecaoProps & { tipoNome: string }) {
   return (
-    <Card className="print:break-after-page print:rounded-none print:border-0 print:shadow-none">
-      <CardContent className="space-y-5 pt-6 print:pt-0">
+    <Folha>
         <CabecalhoImpresso
           titulo="Guia de Serviço UNIPAC — Embalagem"
           via={viaLabel(guia.via)}
@@ -1068,8 +1103,7 @@ function GuiaUnipac({
           <p className="text-xs text-muted-foreground">Observações</p>
           <div className="mt-1 h-10 rounded-md border border-dashed" />
         </div>
-      </CardContent>
-    </Card>
+    </Folha>
   );
 }
 
@@ -1081,8 +1115,7 @@ function RequisicaoUnimat({ encomendaId, encomenda, guia }: SecaoProps) {
   ].filter((i): i is NonNullable<typeof i> => i !== null);
 
   return (
-    <Card className="print:rounded-none print:border-0 print:shadow-none">
-      <CardContent className="space-y-5 pt-6 print:pt-0">
+    <Folha>
         <CabecalhoImpresso
           titulo="Requisição à UNIMAT — Matéria-Prima"
           via={
@@ -1119,7 +1152,6 @@ function RequisicaoUnimat({ encomendaId, encomenda, guia }: SecaoProps) {
             ))}
           </tbody>
         </table>
-      </CardContent>
-    </Card>
+    </Folha>
   );
 }

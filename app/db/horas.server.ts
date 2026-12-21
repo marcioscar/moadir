@@ -98,7 +98,7 @@ const consulta = () =>
     .innerJoin(produtos, eq(produtos.id, apontamentosHora.produtoId));
 
 const montar = ({ a, produto, clienteNome, maquinaNome }: Awaited<ReturnType<typeof consulta>>[number]) => ({
-  id: a.id, encomendaId: a.encomendaId, produto, clienteNome,
+  id: a.id, encomendaId: a.encomendaId, produtoId: a.produtoId, produto, clienteNome,
   maquina: MAQUINAS[a.produtoId] ?? maquinaNome,
   inicio: a.inicio.toISOString(), fim: a.fim?.toISOString() ?? null, horas: a.horas,
   autorInicio: a.autorInicio, autorFim: a.autorFim, cancelado: a.cancelado,

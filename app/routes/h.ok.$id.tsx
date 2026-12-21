@@ -2,7 +2,7 @@ import { data } from "react-router";
 import { CircleCheckIcon, ClockIcon, PlayIcon } from "lucide-react";
 import type { Route } from "./+types/h.ok.$id";
 import { obterApontamento } from "~/db/horas.server";
-import { requireUsuario } from "~/lib/auth.server";
+import { autorDaLeitura } from "~/lib/qr.server";
 import { fmtDuracao, fmtHora } from "~/lib/formato";
 
 export function meta({}: Route.MetaArgs) {
@@ -10,9 +10,9 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  await requireUsuario(request);
   const apontamento = await obterApontamento(Number(params.id) || 0);
   if (!apontamento) throw data("Registro não encontrado", { status: 404 });
+  await autorDaLeitura(request, apontamento.encomendaId, apontamento.produtoId);
   return { apontamento, repetida: new URL(request.url).searchParams.get("r") === "repetida" };
 }
 

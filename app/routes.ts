@@ -11,7 +11,7 @@ export default [
   route("logout", "routes/logout.ts"),
   route("trocar-senha", "routes/trocar-senha.tsx"),
 
-  // Leitura do QR da guia no celular (exige login, sem o menu)
+  // Leitura do QR da guia no celular (vale o código do QR ou o login)
   route("h/ok/:id", "routes/h.ok.$id.tsx"),
   route("h/:id/:maquina", "routes/h.$id.$maquina.tsx"),
 

@@ -159,7 +159,7 @@ export function deletarUsuario(id: string): void {
 }
 
 // ── Sessão ────────────────────────────────────────────────────────────────────
-const SESSION_SECRET =
+export const SESSION_SECRET =
   process.env.SESSION_SECRET ?? "dev-secret-moadir-change-in-production";
 
 export const sessionStorage = createCookieSessionStorage({
