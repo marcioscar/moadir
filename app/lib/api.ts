@@ -261,6 +261,8 @@ export type ResumoPlanilha = {
 
 // Planilha de Custo de Encomendado — equivalente à rotina P34/PRO do sistema original.
 export type PlanilhaCusto = {
+  /** entregue, mas sem produção lançada no estoque: venda e resultado não valem */
+  semProducao: boolean;
   id: number;
   produto: string;
   unidade: string;

@@ -79,6 +79,13 @@ export default function PlanilhaCustoPage({ loaderData }: Route.ComponentProps) 
         </div>
       </div>
 
+      {p.semProducao && (
+        <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Esta encomenda foi entregue sem produção lançada no estoque. A venda pode aparecer zerada e o
+          resultado não deve ser usado.
+        </div>
+      )}
+
       {/* Cabeçalho de impressão — só aparece no PDF/impresso */}
       <div className="hidden items-center gap-3 border-b pb-4 print:flex">
         <img src="/LogoEmpac1.png" alt="Empac Agroindustrial de Plásticos" className="h-14 w-auto object-contain" />

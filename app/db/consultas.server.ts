@@ -200,17 +200,30 @@ export async function buscarDetalheEncomenda(id: number): Promise<EncomendaDetal
   };
 }
 
+/** Tudo o que já foi produzido, mesmo depois de entregue (produção menos o que foi desfeito). */
+async function totalProduzido(id: number): Promise<number> {
+  const [r] = await banco()
+    .select({
+      total: sql<string>`coalesce(sum(CASE ${movimentosEstoque.operacao} WHEN 1 THEN ${movimentosEstoque.quantidade} WHEN 3 THEN -${movimentosEstoque.quantidade} ELSE 0 END), 0)`,
+    })
+    .from(movimentosEstoque)
+    .where(eq(movimentosEstoque.acabadoId, id));
+  return Number(r.total);
+}
+
 export async function obterPlanilha(id: number): Promise<PlanilhaCusto> {
-  const [[l], linhas] = await Promise.all([
+  const [[l], linhas, produzido] = await Promise.all([
     selecionarEncomendas().where(eq(encomendas.id, id)),
     consumosDaEncomenda(id),
+    totalProduzido(id),
   ]);
   if (!l) return { erro: "encomenda nao encontrada" } as unknown as PlanilhaCusto;
   const { e, casas } = l;
   const semana = semanaDaData(e.dataPedido ?? hoje());
   const fator = fatorOuBase(await fatorDaSemana(semana.chave));
   const qtdPedida = bruto(e.quantidade, casas);
-  const qtdProduzida = bruto(e.saldoDisponivel, casas);
+  // o saldo zera na entrega e faria a venda sumir; só serve se não houver produção lançada
+  const qtdProduzida = bruto(produzido || e.saldoDisponivel, casas);
   const pesoKgUnit = bruto(e.peso ?? 0, 1);
   const r = calcularPlanilha({
     casas, fator, quantidadeBruta: qtdPedida, produzidaBruta: qtdProduzida, aceitaAprox: e.aceitaAprox,
@@ -225,6 +238,7 @@ export async function obterPlanilha(id: number): Promise<PlanilhaCusto> {
     id: e.id, produto: e.produto, unidade: e.unidade, clienteId: e.clienteId, clienteNome: l.clienteNome,
     dataPedido: e.dataPedido ?? "", qtdPedida, qtdProduzida, aceitaAprox: e.aceitaAprox ? "S" : "N",
     precoVenda: e.vendaCentavos, precoCusto: e.custoCentavos, pesoKgUnit, estado: e.estado,
+    semProducao: e.estado >= 7 && qtdProduzida === 0,
     estadoNome: ESTADOS[e.estado] ?? "Desconhecido", semana: semana.rotulo, fator, qtdBase: r.qtdBase,
     movimentos: linhas.map((x, i) => ({
       seq: x.c.sequencia, data: x.c.data, tipo: x.c.operacao, reg: Number(x.c.requisicao ?? 0) || 0,
