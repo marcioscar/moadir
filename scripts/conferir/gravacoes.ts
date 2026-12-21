@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import * as ler from "../../app/db/consultas.server.ts";
 import { alterarCliente, criarCliente } from "../../app/db/clientes.server.ts";
 import * as compras from "../../app/db/compras.server.ts";
+import * as forn from "../../app/db/fornecedores.server.ts";
 import * as horas from "../../app/db/horas.server.ts";
 import * as g from "../../app/db/gravacoes.server.ts";
 import { nomeDoBanco, novoCliente, urlDoBanco } from "../banco/conexao.ts";
@@ -227,6 +228,34 @@ assert.equal((await compras.receberCompra(doTeste[1].numero!, { ...chega, produt
 assert.equal((await compras.receberCompra(5020, chega, AUTOR)).ok, false); // pedido do sistema antigo
 passo("compras: pedido, recebimento em partes, desfazer e encerrar");
 
+// fornecedores
+const fichaF = {
+  nome: `Fornecedor  B ${Date.now()}`, cnpj: "", inscricao: "", contato: "Ana", telefone: "(61) 3333-4444", email: "a@b.com",
+  endereco: "", cidade: "", uf: "go", cep: "", observacao: "", ativo: true,
+};
+const fs = await Promise.all([1, 2, 3].map((n) => forn.criarFornecedor({ ...fichaF, nome: `${fichaF.nome} ${n}` }, AUTOR)));
+assert.equal(new Set(fs.map((x) => x.id)).size, 3);
+const mesmos = await Promise.all([1, 2].map(() => forn.criarFornecedor(fichaF, AUTOR)));
+assert.equal(mesmos.filter((x) => x.ok).length, 1);
+const idF = mesmos.find((x) => x.ok)!.id!;
+const lidoF = (await forn.obterFornecedor(idF))!.fornecedor;
+assert.deepEqual([lidoF.nome, lidoF.telefone, lidoF.uf, lidoF.ativo], [fichaF.nome.replace("  ", " "), "6133334444", "GO", true]);
+for (const troca of [{ nome: "" }, { cnpj: "123" }, { email: "x" }, { uf: "1" }, { cep: "1" }, { nome: `${fichaF.nome} 1` }])
+  assert.equal((await forn.alterarFornecedor(idF, { ...fichaF, ...troca }, AUTOR)).ok, false);
+await c.query("UPDATE fornecedores SET cnpj = NULL WHERE cnpj = '11222333000181'");
+assert.ok((await forn.alterarFornecedor(idF, { ...fichaF, cnpj: "11.222.333/0001-81", ativo: false }, AUTOR)).ok);
+assert.equal((await forn.alterarFornecedor(fs[0].id!, { ...fichaF, nome: `${fichaF.nome} 1`, cnpj: "11222333000181" }, AUTOR)).ok, false);
+assert.ok(!(await forn.fornecedoresAtivos()).some((x) => x.id === idF));
+assert.ok((await forn.listarFornecedores()).some((x) => x.id === idF && !x.ativo));
+assert.ok((await forn.obterFornecedor(1))!.entradas.length > 0);
+const entradaF = { ...nota, fornecedorId: fs[1].id!, numero: "FORN1" };
+const ultima = async () => (await forn.listarFornecedores()).find((x) => x.id === fs[1].id)!.ultimaEntrada;
+assert.ok((await g.registrarEntrada(entradaF, AUTOR)).ok);
+assert.equal(await ultima(), dia);
+await g.estornarMovimento((await forn.obterFornecedor(fs[1].id!))!.entradas[0].id, AUTOR);
+assert.deepEqual([await ultima(), (await forn.obterFornecedor(fs[1].id!))!.entradas.length], [null, 0]); // desfeita não conta
+passo("fornecedores: número e nome únicos, documento conferido e desativado fora das listas");
+
 // horas pelo QR
 const eh = (await g.criarEncomenda(base, AUTOR)).id!;
 const HORA = 3_600_000;
@@ -260,7 +289,7 @@ assert.equal((await horas.registrarLeitura(99_999_999, 1, AUTOR)).ok, false);
 passo("horas: início, fim, leitura repetida, esquecida e cancelada");
 
 const a = await um("SELECT count(*)::int n, count(DISTINCT acao)::int acoes FROM auditoria WHERE autor=$1", AUTOR);
-assert.equal(a.acoes, 20);
+assert.equal(a.acoes, 21);
 passo(`auditoria: ${a.n} registros, só do que foi gravado`);
 await c.end();
 process.exit(0);

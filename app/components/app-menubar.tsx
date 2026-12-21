@@ -15,6 +15,7 @@ import {
   TruckIcon,
   ClockIcon,
   ShoppingCartIcon,
+  ContactIcon,
   WarehouseIcon,
   CalculatorIcon,
 } from "lucide-react";
@@ -34,11 +35,12 @@ type UserInfo = { id: string; nome: string; email: string; role: Role };
 const GRUPOS = [
   {
     label: "Cadastros",
-    prefixos: ["/clientes", "/produtos", "/compras"],
+    prefixos: ["/clientes", "/produtos", "/fornecedores", "/compras"],
     minRole: "gerente" as Role,
     itens: [
       { label: "Clientes", path: "/clientes", icon: UsersIcon },
       { label: "Produtos", path: "/produtos", icon: PackageIcon },
+      { label: "Fornecedores", path: "/fornecedores", icon: ContactIcon },
       { label: "Compras", path: "/compras", icon: ShoppingCartIcon },
     ],
   },

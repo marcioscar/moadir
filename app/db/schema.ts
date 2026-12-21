@@ -66,6 +66,18 @@ export const grupos = pgTable(
 export const fornecedores = pgTable("fornecedores", {
   id: integer("id").primaryKey(),
   nome: text("nome").notNull(),
+  cnpj: text("cnpj"),
+  inscricao: text("inscricao"),
+  contato: text("contato"),
+  telefone: text("telefone"),
+  email: text("email"),
+  endereco: text("endereco"),
+  cidade: text("cidade"),
+  uf: text("uf"),
+  cep: text("cep"),
+  observacao: text("observacao"),
+  /** desativado some das listas de escolha, mas o histórico continua */
+  ativo: boolean("ativo").notNull().default(true),
   legado: text("legado"),
 });
 

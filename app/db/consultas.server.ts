@@ -11,6 +11,7 @@ import { calcularPlanilha } from "../regras/planilha.ts";
 import { fatorOuBase, precoDoIndice } from "../regras/precos.ts";
 import { semanaDaData } from "../regras/semana.ts";
 import { banco } from "./cliente.server.ts";
+import { fornecedoresAtivos } from "./fornecedores.server.ts";
 import { hoje } from "./hoje.server.ts";
 import {
   clientes, consumos, encomendas, fatoresSemana, fornecedores, guiaItens, guias, movimentosEstoque, parametros,
@@ -295,7 +296,7 @@ export async function buscarEntrega(id: number) {
 
 export async function telaDeEntrada() {
   const [lista, entradas] = await Promise.all([
-    banco().select({ id: fornecedores.id, nome: fornecedores.nome }).from(fornecedores).orderBy(asc(fornecedores.nome)),
+    fornecedoresAtivos(),
     banco()
       .select({
         ...camposMovimento, produtoId: movimentosEstoque.produtoId, produtoNome: produtos.descricao,

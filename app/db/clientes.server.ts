@@ -1,5 +1,5 @@
 import { and, eq, ne, sql } from "drizzle-orm";
-import { documentoValido, limparDocumento } from "../regras/documento.ts";
+import { digitos, lerDocumentos, texto } from "./cadastro.server.ts";
 import { clientes } from "./schema.ts";
 import { auditar, gravar, lerContador, Recusa, salvarContador, type Tx } from "./transacao.server.ts";
 
@@ -12,18 +12,10 @@ type Salvo = { ok: boolean; erro?: string; id?: number; repetido?: boolean };
 class Repetido extends Recusa {}
 
 async function campos(tx: Tx, p: DadosCliente, atual?: typeof clientes.$inferSelect) {
-  const texto = (s: string) => s.trim().replace(/\s+/g, " ") || null;
-  const digitos = (s: string) => s.replace(/\D/g, "") || null;
   const nome = texto(p.nome);
   if (!nome) throw new Recusa("informe o nome do cliente");
-  const uf = texto(p.uf)?.toUpperCase() ?? null;
-  if (uf && !/^[A-Z]{2}$/.test(uf)) throw new Recusa("UF invalida");
-  const cep = digitos(p.cep);
-  if (cep && cep.length !== 8 && cep !== atual?.cep) throw new Recusa("o CEP deve ter 8 digitos");
-  const cnpj = limparDocumento(p.cnpj) || null;
-  // documento antigo que não mudou passa: há cadastros velhos com número errado
+  const { uf, cep, cnpj } = lerDocumentos(p, atual);
   if (cnpj && cnpj !== atual?.cnpj) {
-    if (!documentoValido(cnpj)) throw new Recusa("CNPJ ou CPF invalido: confira os digitos");
     const [outro] = await tx
       .select({ id: clientes.id, nome: clientes.nome })
       .from(clientes)

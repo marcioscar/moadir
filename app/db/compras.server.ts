@@ -2,6 +2,7 @@
 import { and, asc, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import { paraBruto } from "../regras/decimal.ts";
 import { banco } from "./cliente.server.ts";
+import { acharPorNome, fornecedoresAtivos, incluirFornecedor } from "./fornecedores.server.ts";
 import { darEntrada, type Entrada } from "./gravacoes.server.ts";
 import { hoje } from "./hoje.server.ts";
 import { fornecedores, movimentosEstoque, parametros, pedidoCompraItens, pedidosCompra, produtos, unidades } from "./schema.ts";
@@ -29,13 +30,8 @@ async function fornecedorDaCompra(tx: Tx, p: NovaCompra, autor: string): Promise
     if (!f) throw new Recusa("escolha o fornecedor");
     return f.id;
   }
-  await tx.execute(sql`LOCK TABLE fornecedores IN SHARE ROW EXCLUSIVE MODE`);
-  const [igual] = await tx.select().from(fornecedores).where(sql`upper(${fornecedores.nome}) = upper(${nome})`);
-  if (igual) return igual.id;
-  const [{ proximo }] = await tx.select({ proximo: sql<number>`coalesce(max(${fornecedores.id}), 0)::int + 1` }).from(fornecedores);
-  await tx.insert(fornecedores).values({ id: proximo, nome });
-  await auditar(tx, autor, "fornecedor.criar", proximo, null, { nome });
-  return proximo;
+  const igual = await acharPorNome(tx, nome);
+  return igual ? igual.id : incluirFornecedor(tx, { nome }, autor);
 }
 
 export async function criarCompra(p: NovaCompra, autor: string) {
@@ -160,8 +156,5 @@ export async function obterCompra(numero: number) {
 }
 
 export async function fornecedoresParaCompra() {
-  return {
-    hoje: hoje(),
-    fornecedores: await banco().select({ id: fornecedores.id, nome: fornecedores.nome }).from(fornecedores).orderBy(asc(fornecedores.nome)),
-  };
+  return { hoje: hoje(), fornecedores: await fornecedoresAtivos() };
 }
