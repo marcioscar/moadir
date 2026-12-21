@@ -116,7 +116,8 @@ export type SemanaDcp = {
 };
 
 export type DcpResposta = {
-  filtro: { ini: number; fim: number };
+  filtro: { ini: number; fim: number; ano: number };
+  anos: number[];
   totalGeral: number;
   semanas: SemanaDcp[];
 };

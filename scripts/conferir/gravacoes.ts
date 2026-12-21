@@ -6,6 +6,8 @@ import { alterarCliente, criarCliente } from "../../app/db/clientes.server.ts";
 import * as compras from "../../app/db/compras.server.ts";
 import * as est from "../../app/db/estoque.server.ts";
 import * as ext from "../../app/db/extrusoras.server.ts";
+import * as fec from "../../app/db/fechamento.server.ts";
+import { listarDcp, obterRelatorio } from "../../app/db/consultas.server.ts";
 import * as forn from "../../app/db/fornecedores.server.ts";
 import * as horas from "../../app/db/horas.server.ts";
 import * as g from "../../app/db/gravacoes.server.ts";
@@ -342,8 +344,37 @@ assert.equal(await fila(), 0);
 assert.equal((await ext.relatorioDasExtrusoras(dia, dia)).totais.find((t) => t.extrusoraId === 77)!.kgFeitos, 25);
 passo("extrusoras: cadastro, fila, baixa e saída automática");
 
+// fechamento da planilha
+const semanaAtual = async () => {
+  const t = await fec.telaDeFechamento();
+  const d = await listarDcp({ ini: t.semana, fim: t.semana, ano: t.ano });
+  return { t, s: d.semanas[0] ?? { numGS: 0, totalLP: 0, subtotal: 0 }, rel: (await obterRelatorio({ dini: dia, dfim: dia })).totalGeral };
+};
+await c.query("DELETE FROM fechamentos");
+assert.ok((await g.registrarProducao({ id: ent, quantidade: 9, data: dia, concluida: false }, AUTOR)).ok);
+await g.atualizarEstadoEncomenda(ent, 5, AUTOR);
+const f0 = await semanaAtual();
+const aberta = f0.t.abertas.find((x) => x.id === ent);
+assert.ok(aberta && aberta.vendaCentavos > 0, "a encomenda produzida no teste deveria esperar fechamento");
+const fechou = await Promise.all([1, 2].map(() => fec.fecharPlanilha(ent, AUTOR)));
+assert.equal(fechou.filter((x) => x.ok).length, 1);
+assert.equal((await um("SELECT estado FROM encomendas WHERE id=$1", ent)).estado, 6);
+const f1 = await semanaAtual();
+assert.equal(f1.s.numGS, f0.s.numGS + 1);
+assert.equal(Math.round(100 * (f1.s.totalLP - f0.s.totalLP)), aberta.resultadoCentavos);
+const perdaDela = Math.min(0, aberta.resultadoCentavos);
+assert.equal(Math.round(100 * (f1.s.subtotal - f0.s.subtotal)), perdaDela);
+assert.equal(Math.round(100 * (f1.rel - f0.rel)), perdaDela);
+assert.ok(!f1.t.abertas.some((x) => x.id === ent));
+assert.ok((await fec.reabrirPlanilha(ent, AUTOR)).ok);
+assert.equal((await fec.reabrirPlanilha(ent, AUTOR)).ok, false);
+assert.equal((await um("SELECT estado FROM encomendas WHERE id=$1", ent)).estado, 5);
+const { encomenda_numero: antiga } = await um("SELECT h.encomenda_numero FROM prejuizos_historico h JOIN encomendas e ON e.id=h.encomenda_numero AND h.data>=e.data_pedido LIMIT 1");
+assert.equal((await fec.fecharPlanilha(antiga, AUTOR)).ok, false);
+passo("fechamento: uma vez só, soma na semana e nos relatórios, reabre e recusa as do sistema antigo");
+
 const a = await um("SELECT count(*)::int n, count(DISTINCT acao)::int acoes FROM auditoria WHERE autor=$1", AUTOR);
-assert.equal(a.acoes, 28);
+assert.equal(a.acoes, 30);
 passo(`auditoria: ${a.n} registros, só do que foi gravado`);
 await c.end();
 process.exit(0);

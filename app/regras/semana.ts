@@ -18,3 +18,10 @@ export function semanaDaData(dataIso: string): Semana {
   const ano = m[1].slice(2);
   return { chave: ano + semana, rotulo: `${ano}/${semana}` };
 }
+
+/** Semana do fechamento das planilhas: vira no 8º dia do ano, uma conta diferente da semana do fator. */
+export function semanaDoFechamento(dataIso: string): { ano: number; semana: number } {
+  const ano = Number(dataIso.slice(0, 4));
+  const dia = Math.round((Date.parse(dataIso) - Date.UTC(ano, 0, 1)) / 86_400_000) + 1;
+  return { ano, semana: Math.floor((dia + 6) / 7) };
+}

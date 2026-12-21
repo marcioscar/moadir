@@ -12,6 +12,7 @@ import * as schema from "../../app/db/schema.ts";
 import { nomeDoBanco, novoCliente, urlDoBanco } from "../banco/conexao.ts";
 import { GLOBAIS, transformar, type Linha } from "./transformar.ts";
 import { lerZwr } from "./zwr.ts";
+import { ORDEM, salvarBase } from "./mesclar.ts";
 
 const args = process.argv.slice(2);
 const simular = args.includes("--simular");
@@ -22,15 +23,9 @@ if (!arquivo || desconhecida) {
   process.exit(2);
 }
 
-// Ordem respeita as chaves estrangeiras. `usuarios` não vem do MUMPS e nunca é apagada.
-const ORDEM = [
-  "unidades", "parametros", "fatores_semana", "grupos", "fornecedores", "clientes",
-  "produtos", "produtos_imediatos", "produto_fornecedores", "encomendas", "guias",
-  "guia_itens", "movimentos_estoque", "estoque_saldos_iniciais", "consumos",
-  "pedidos_compra", "pedido_compra_itens", "prejuizos_semana", "prejuizos_historico",
-  "extrusoras", "extrusora_resinas", "extrusora_cargas",
-];
-const CONTROLE = ["importacoes", "importacao_ocorrencias", "usuarios", "auditoria"];
+// Não vêm do MUMPS. `usuarios` nunca é apagada.
+const DO_SITE = ["apontamentos_hora", "fechamentos"];
+const CONTROLE = ["importacoes", "importacao_ocorrencias", "legado_globais", "usuarios", "auditoria", ...DO_SITE];
 const doEsquema = Object.values(schema).filter((t) => is(t, PgTable)).map((t) => getTableName(t as PgTable));
 const esquecida = doEsquema.find((t) => !ORDEM.includes(t) && !CONTROLE.includes(t));
 if (esquecida) throw new Error(`A tabela ${esquecida} não está na ordem de importação.`);
@@ -73,7 +68,7 @@ if (!simular) {
       throw new Error("O site já gravou neste banco; recarregar apagaria esse trabalho.");
     if (Number(ja.linhas) > 0 && !args.includes("--recarregar"))
       throw new Error("O banco já tem dados. Use --recarregar para substituir pela carga deste arquivo.");
-    await c.query(`TRUNCATE ${[...ORDEM, "importacao_ocorrencias", "importacoes"].map((t) => `"${t}"`).join(",")} RESTART IDENTITY`);
+    await c.query(`TRUNCATE ${[...ORDEM, ...DO_SITE, "importacao_ocorrencias", "importacoes"].map((t) => `"${t}"`).join(",")} RESTART IDENTITY`);
     for (const t of ORDEM) await inserir(c, t, r.tabelas[t] ?? []);
     await c.query(`SELECT setval(pg_get_serial_sequence('movimentos_estoque','id'), (SELECT coalesce(max(id),1) FROM movimentos_estoque))`);
 
@@ -86,6 +81,7 @@ if (!simular) {
       "INSERT INTO importacoes (arquivo, sha256, extraido_em, resumo) VALUES ($1,$2,$3,$4) RETURNING id",
       [basename(arquivo), sha256, extraidoEm, JSON.stringify({ contas: r.contas, resumo: r.resumo })],
     );
+    await salvarBase(c, globais);
     await inserir(c, "importacao_ocorrencias", r.ocorrencias.map((o) => ({ importacao_id: imp.id, ...o })).map((o, i) => ({ id: i + 1, ...o })));
     await c.query(`SELECT setval(pg_get_serial_sequence('importacao_ocorrencias','id'), (SELECT coalesce(max(id),1) FROM importacao_ocorrencias))`);
     divergencias = (await c.query<Divergencia>(`

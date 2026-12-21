@@ -493,13 +493,23 @@ export function transformar(globais: Map<string, No[]>) {
 
   // ── Prejuízo ───────────────────────────────────────────────────────────────
   const semanas = new Set<string>();
+  // a semana não guarda o ano: vale o do prejuízo mais novo dela
+  const anoDaSemana = new Map<string, number>();
+  let ultimoAno = 0;
+  for (const no of nos("DCP")) {
+    const quando = no.chave.length === 2 && NUM.test(no.chave[0]) ? data(no.valor.split("^")[0]) : null;
+    if (!quando) continue;
+    const ano = Number(quando.slice(0, 4));
+    ultimoAno = Math.max(ultimoAno, ano);
+    anoDaSemana.set(no.chave[0], Math.max(anoDaSemana.get(no.chave[0]) ?? 0, ano));
+  }
   for (const no of nos("DCP")) {
     if (no.chave.length !== 1) continue;
     const v = no.valor.split("^");
     if (!NUM.test(no.chave[0])) { rejeitar("DCP", "prejuizos_semana", "semana inválida", no); continue; }
     semanas.add(no.chave[0]);
     por("prejuizos_semana", {
-      semana: +no.chave[0], guias: num("prejuizos_semana", "guias", no, v[0]),
+      ano: anoDaSemana.get(no.chave[0]) ?? ultimoAno, semana: +no.chave[0], guias: num("prejuizos_semana", "guias", no, v[0]),
       total_centavos: num("prejuizos_semana", "total", no, v[1]),
     });
     usar("DCP");
@@ -516,7 +526,7 @@ export function transformar(globais: Map<string, No[]>) {
     }
     if (!semanas.has(sem)) { rejeitar("DCP", "prejuizos_historico", "semana sem total", no); continue; }
     por("prejuizos_historico", {
-      semana: +sem, registro: +reg, data: quando, encomenda_numero: enc, cliente_numero: cli,
+      ano: Number(quando.slice(0, 4)), semana: +sem, registro: +reg, data: quando, encomenda_numero: enc, cliente_numero: cli,
       cliente_id: clientes.has(cli) ? cli : null, descricao: texto(v[3]), valor_centavos: valor,
     });
     usar("DCP");

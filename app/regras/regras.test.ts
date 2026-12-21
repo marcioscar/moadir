@@ -8,7 +8,7 @@ import { normalizarDimensoes } from "../lib/produto.ts";
 import { calcularItemOrcamento } from "./orcamento.ts";
 import { calcularPlanilha } from "./planilha.ts";
 import { indiceDoPreco, precoDoIndice } from "./precos.ts";
-import { semanaDaData } from "./semana.ts";
+import { semanaDaData, semanaDoFechamento } from "./semana.ts";
 
 test("decimal não perde centavo e corta em direção ao zero", () => {
   assert.equal(paraBruto(1.005, 2), 101);
@@ -200,4 +200,9 @@ test("cartão de estoque: saldo volta do atual até o início", async () => {
   const { comSaldo } = await import("./movimento.ts");
   const movs = [[1, 100.5], [2, 20.1], [4, 0.1], [6, 5], [5, 7], [3, 10]].map(([operacao, quantidade]) => ({ operacao, quantidade }));
   assert.deepEqual(comSaldo(movs, 65.5, 3).map((m) => m.saldo), [100.5, 80.4, 80.5, 75.5, 75.5, 65.5]);
+});
+
+test("semana do fechamento, conferida com os prejuízos do sistema antigo", () => {
+  for (const [data, semana] of [["2026-01-02", 1], ["2026-01-07", 1], ["2026-01-08", 2], ["2026-08-28", 35], ["2026-09-04", 36], ["2026-12-31", 53]] as const)
+    assert.deepEqual(semanaDoFechamento(data), { ano: 2026, semana });
 });

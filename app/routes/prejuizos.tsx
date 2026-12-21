@@ -25,10 +25,10 @@ import {
   TableRow,
 } from "~/components/ui/table";
 
-export const handle = { title: "Planilhas de custo" };
+export const handle = { title: "Prejuízo por semana" };
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Planilhas de custo — Empac" }];
+  return [{ title: "Prejuízo por semana — Empac" }];
 }
 
 const brl = new Intl.NumberFormat("pt-BR", {
@@ -206,7 +206,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const ini = Number(url.searchParams.get("ini") ?? "1");
   const fim = Number(url.searchParams.get("fim") ?? "0");
 
-  const data = await listarDcp({ ini, fim });
+  const data = await listarDcp({ ini, fim, ano: Number(url.searchParams.get("ano") ?? "0") || undefined });
 
   const mapa = new Map<number, ClienteLinha>();
 
@@ -247,6 +247,9 @@ export async function loader({ request }: Route.LoaderArgs) {
     clientes,
     totalGeral: data.totalGeral,
     totalSemanas: data.semanas.length,
+    semanas: data.semanas.map((s) => ({ semana: s.semana, planilhas: s.numGS, resultado: s.totalLP, prejuizo: s.subtotal })).reverse(),
+    ano: data.filtro.ano,
+    anos: data.anos,
     ini,
     fim,
   };
@@ -341,7 +344,7 @@ function renderSubRow(row: Row<ClienteLinha>) {
 }
 
 export default function Prejuizos({ loaderData }: Route.ComponentProps) {
-  const { clientes, totalGeral, totalSemanas, ini, fim } = loaderData;
+  const { clientes, totalGeral, totalSemanas, ini, fim, ano, anos, semanas } = loaderData;
   const navigation = useNavigation();
   const carregando = navigation.state === "loading";
 
@@ -357,14 +360,15 @@ export default function Prejuizos({ loaderData }: Route.ComponentProps) {
     <main className="mx-auto max-w-4xl space-y-6 p-6">
       <div className="flex items-center gap-3">
         <TrendingDown className="size-6" />
-        <div>
+        <div className="flex-1">
           <h1 className="text-2xl font-semibold tracking-tight">
-            Planilhas de custo
+            Prejuízo por semana
           </h1>
           <p className="text-sm text-muted-foreground">
             Prejuízo acumulado por cliente no período.
           </p>
         </div>
+        <Button asChild size="sm"><Link to="/prejuizos/fechar">Fechar planilhas</Link></Button>
       </div>
 
       <Card>
@@ -376,6 +380,12 @@ export default function Prejuizos({ loaderData }: Route.ComponentProps) {
         </CardHeader>
         <CardContent>
           <Form method="get" className="flex flex-wrap items-end gap-4">
+            <div className="space-y-1">
+              <label className="text-xs font-medium" htmlFor="ano">Ano</label>
+              <select id="ano" name="ano" defaultValue={ano} className="block h-9 rounded-md border border-input bg-transparent px-3 text-sm">
+                {anos.map((a) => <option key={a}>{a}</option>)}
+              </select>
+            </div>
             <div className="space-y-1">
               <label className="text-xs font-medium" htmlFor="ini">
                 De (semana)
@@ -479,6 +489,35 @@ export default function Prejuizos({ loaderData }: Route.ComponentProps) {
               ) : null
             }
           />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Resultado de cada semana</CardTitle>
+          <CardDescription>Lucro ou prejuízo somado de todas as planilhas fechadas, inclusive as que deram lucro.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Semana</TableHead>
+                <TableHead className="text-right">Planilhas</TableHead>
+                <TableHead className="text-right">Só prejuízos</TableHead>
+                <TableHead className="text-right">Resultado</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {semanas.map((s) => (
+                <TableRow key={s.semana}>
+                  <TableCell>{s.semana}ª</TableCell>
+                  <TableCell className="text-right tabular-nums">{s.planilhas}</TableCell>
+                  <TableCell className="text-right tabular-nums">{brl.format(s.prejuizo)}</TableCell>
+                  <TableCell className={`text-right tabular-nums ${s.resultado < 0 ? "text-destructive" : ""}`}>{brl.format(s.resultado)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
     </main>

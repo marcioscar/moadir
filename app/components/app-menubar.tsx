@@ -17,6 +17,7 @@ import {
   ShoppingCartIcon,
   ContactIcon,
   BoxesIcon,
+  DownloadIcon,
   LayersIcon,
   ListChecksIcon,
   ArrowLeftRightIcon,
@@ -79,7 +80,8 @@ const GRUPOS = [
     prefixos: ["/prejuizos", "/relatorio"],
     minRole: "gerente" as Role,
     itens: [
-      { label: "Planilhas DCP", path: "/prejuizos", icon: TrendingDown },
+      { label: "Prejuízo por Semana", path: "/prejuizos", icon: TrendingDown },
+      { label: "Fechar Planilhas", path: "/prejuizos/fechar", icon: ListChecksIcon },
       { label: "Relatório", path: "/relatorio", icon: FileChartColumnIcon },
     ],
   },
@@ -161,6 +163,17 @@ export function AppMenubar({ user }: Props) {
             >
               <TrendingUpIcon className="size-4 text-muted-foreground" />
               Fatores de Preço
+            </MenubarItem>
+            <MenubarSeparator />
+            <MenubarItem
+              onClick={() => navigate("/admin/importar")}
+              className={cn(
+                "cursor-pointer gap-2",
+                pathname.startsWith("/admin/importar") && "bg-accent text-accent-foreground",
+              )}
+            >
+              <DownloadIcon className="size-4 text-muted-foreground" />
+              Importar do Windows
             </MenubarItem>
           </MenubarContent>
         </MenubarMenu>

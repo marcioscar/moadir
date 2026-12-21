@@ -46,8 +46,10 @@ export default [
     route("entrada-estoque", "routes/entrada-estoque.tsx"),
     route("planilha/:id", "routes/planilha.$id.tsx"),
     route("atualizacao", "routes/atualizacao.tsx"),
+    route("prejuizos/fechar", "routes/prejuizos.fechar.tsx"),
     route("prejuizos", "routes/prejuizos.tsx"),
     route("relatorio", "routes/relatorio.tsx"),
+    route("admin/importar", "routes/admin.importar.tsx"),
     route("admin/usuarios", "routes/admin.usuarios.tsx"),
     route("admin/fator", "routes/admin.fator.tsx"),
     route("encomendas/nova", "routes/encomendas.nova.tsx"),
@@ -58,6 +60,7 @@ export default [
   ]),
 
   // API routes (sem layout)
+  route("api/importar", "routes/api.importar.ts"),
   route("api/cliente", "routes/api.cliente.ts"),
   route("api/clientes", "routes/api.clientes.ts"),
   route("api/produto", "routes/api.produto.ts"),

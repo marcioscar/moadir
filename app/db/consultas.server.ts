@@ -14,8 +14,7 @@ import { banco } from "./cliente.server.ts";
 import { fornecedoresAtivos } from "./fornecedores.server.ts";
 import { hoje } from "./hoje.server.ts";
 import {
-  clientes, consumos, encomendas, fatoresSemana, fornecedores, guiaItens, guias, movimentosEstoque, parametros,
-  prejuizosHistorico, prejuizosSemana, produtos, unidades,
+  clientes, consumos, encomendas, fatoresSemana, fornecedores, guiaItens, guias, movimentosEstoque, parametros, produtos, unidades,
 } from "./schema.ts";
 
 const ESTADOS = [
@@ -319,59 +318,65 @@ export async function telaDeEntrada() {
 
 // ── Prejuízos ────────────────────────────────────────────────────────────────
 
-export async function listarDcp(p: { ini?: number; fim?: number }): Promise<DcpResposta> {
+/**
+ * Prejuízo gravado: o que veio do sistema antigo mais as planilhas fechadas no site. A mesma
+ * encomenda registrada nos dois lados conta uma vez só, pelo registro antigo.
+ */
+const prejuizos = sql`(
+  SELECT ano, semana, registro, data, encomenda_numero, cliente_numero, cliente_id, descricao, valor_centavos FROM prejuizos_historico
+  UNION ALL
+  SELECT f.ano, f.semana, f.encomenda_id, f.data, f.encomenda_id, e.cliente_id, e.cliente_id, e.produto, f.resultado_centavos
+  FROM fechamentos f JOIN encomendas e ON e.id = f.encomenda_id
+  WHERE f.resultado_centavos < 0 AND NOT EXISTS (
+    SELECT 1 FROM prejuizos_historico h WHERE h.encomenda_numero = f.encomenda_id AND h.data >= e.data_pedido)
+) p LEFT JOIN clientes c ON c.id = p.cliente_id`;
+
+export async function listarDcp(p: { ini?: number; fim?: number; ano?: number }): Promise<DcpResposta> {
   const ini = p.ini && p.ini > 0 ? p.ini : 1;
   const fim = p.fim ?? 0;
-  const faixa = (coluna: typeof prejuizosSemana.semana | typeof prejuizosHistorico.semana) =>
-    and(gte(coluna, ini), fim > 0 ? lte(coluna, fim) : undefined);
+  const semanasDe = sql`(SELECT ano, semana, guias, total_centavos FROM prejuizos_semana
+    UNION ALL SELECT ano, semana, 1, resultado_centavos FROM fechamentos) s`;
+  const { rows: anosRows } = await banco().execute<{ ano: number }>(sql`SELECT DISTINCT ano FROM ${semanasDe} ORDER BY ano DESC`);
+  const anos = anosRows.map((a) => a.ano);
+  const ano = p.ano || anos[0] || Number(hoje().slice(0, 4));
+  const faixa = sql`ano = ${ano} AND semana >= ${ini} AND (${fim} = 0 OR semana <= ${fim})`;
   const [semanas, registros] = await Promise.all([
-    banco().select().from(prejuizosSemana).where(faixa(prejuizosSemana.semana)).orderBy(asc(prejuizosSemana.semana)),
-    banco()
-      .select({ r: prejuizosHistorico, clienteNome: clientes.nome })
-      .from(prejuizosHistorico)
-      .leftJoin(clientes, eq(clientes.id, prejuizosHistorico.clienteId))
-      .where(faixa(prejuizosHistorico.semana))
-      .orderBy(asc(prejuizosHistorico.semana), asc(prejuizosHistorico.registro)),
+    banco().execute<{ semana: number; guias: number; total: string }>(
+      sql`SELECT semana, sum(guias)::int AS guias, sum(total_centavos) AS total FROM ${semanasDe} WHERE ${faixa} GROUP BY semana ORDER BY semana`),
+    banco().execute<{ semana: number; registro: number; data: string; encomenda: number; cliente: number; nome: string | null; descricao: string | null; valor: string }>(
+      sql`SELECT p.semana, p.registro, p.data::text AS data, p.encomenda_numero AS encomenda, p.cliente_numero AS cliente, c.nome, p.descricao, p.valor_centavos AS valor
+          FROM ${prejuizos} WHERE ${faixa} ORDER BY p.semana, p.data, p.registro`),
   ]);
   const porSemana = new Map<number, SemanaDcp & { centavos: number }>(
-    semanas.map((s) => [
+    semanas.rows.map((s) => [
       s.semana,
-      { semana: s.semana, numGS: s.guias, totalLP: reais(s.totalCentavos), subtotal: 0, registros: [], centavos: 0 },
+      { semana: s.semana, numGS: s.guias, totalLP: reais(Number(s.total)), subtotal: 0, registros: [], centavos: 0 },
     ]),
   );
   let total = 0;
-  for (const { r, clienteNome } of registros) {
-    const s = porSemana.get(r.semana)!;
-    s.centavos += r.valorCentavos;
-    total += r.valorCentavos;
+  for (const r of registros.rows) {
+    const s = porSemana.get(r.semana);
+    if (!s) continue;
+    const valor = Number(r.valor);
+    s.centavos += valor;
+    total += valor;
     s.registros.push({
-      id: r.registro, data: dataBr(r.data), produtoId: r.encomendaNumero, clienteId: r.clienteNumero,
-      clienteNome: clienteNome ?? SEM_CLIENTE, descricao: r.descricao ?? "", valor: reais(r.valorCentavos),
+      id: r.registro, data: dataBr(r.data), produtoId: r.encomenda, clienteId: r.cliente,
+      clienteNome: r.nome ?? SEM_CLIENTE, descricao: r.descricao ?? "", valor: reais(valor),
     });
   }
   return {
-    filtro: { ini, fim },
+    filtro: { ini, fim, ano }, anos,
     totalGeral: reais(total),
     semanas: [...porSemana.values()].map(({ centavos, ...s }) => ({ ...s, subtotal: reais(centavos) })),
   };
 }
 
 export async function obterRelatorio(p: { dini: string; dfim: string }): Promise<RelatorioResposta> {
-  const linhas = await banco()
-    .select({
-      id: prejuizosHistorico.clienteNumero, nome: clientes.nome,
-      centavos: sql<string>`sum(${prejuizosHistorico.valorCentavos})`.mapWith(Number),
-    })
-    .from(prejuizosHistorico)
-    .leftJoin(clientes, eq(clientes.id, prejuizosHistorico.clienteId))
-    .where(
-      and(
-        p.dini ? gte(prejuizosHistorico.data, p.dini) : undefined,
-        p.dfim ? lte(prejuizosHistorico.data, p.dfim) : undefined,
-      ),
-    )
-    .groupBy(prejuizosHistorico.clienteNumero, clientes.nome)
-    .orderBy(asc(prejuizosHistorico.clienteNumero));
+  const { rows } = await banco().execute<{ id: number; nome: string | null; centavos: string }>(
+    sql`SELECT p.cliente_numero AS id, c.nome, sum(p.valor_centavos) AS centavos FROM ${prejuizos}
+        WHERE p.data >= ${p.dini || "1900-01-01"}::date AND p.data <= ${p.dfim || "2999-12-31"}::date GROUP BY 1, 2 ORDER BY 1`);
+  const linhas = rows.map((l) => ({ ...l, centavos: Number(l.centavos) }));
   return {
     periodo: { dini: p.dini, dfim: p.dfim },
     totalGeral: reais(linhas.reduce((t, l) => t + l.centavos, 0)),

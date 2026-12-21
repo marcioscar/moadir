@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as c from "./converter.ts";
+import { gzipSync } from "node:zlib";
+import { ArquivoInvalido, lerGlb } from "./glb.ts";
+import { sobrepor } from "./mesclar.ts";
 import { lerLinha } from "./zwr.ts";
 
 test("linha simples, com aspas e com $C()", () => {
@@ -56,4 +59,28 @@ test("documento do movimento", () => {
   assert.deepEqual(c.documento("162*-162"), { numero: "162", encomenda: 162 });
   assert.deepEqual(c.documento("2504"), { numero: "2504", encomenda: null });
   assert.deepEqual(c.documento("-2607"), { numero: null, encomenda: 2607 });
+});
+
+const glb = (corpo: string, cab = "Visual Tech Client v5.0 r101 - Globais - Diretório 2 - 04/09/26 - 16:33") =>
+  Buffer.from(`${cab}\r\n*GLB 4.9.26\r\n${corpo}`, "latin1");
+
+test("arquivo .glb: pares, valor que começa com ^, compactado e recusas", () => {
+  const usa = new Set(["EIN", "RF"]);
+  const corpo = '^EIN(0,"")\r\n^x^1\r\n^XX(1)\r\n9\r\n^RF\r\n29\r\n**FIM**\r\n';
+  for (const b of [glb(corpo), gzipSync(glb(corpo))]) {
+    const r = lerGlb(b, usa);
+    assert.equal(r.dadosDe, "2026-09-04T16:33");
+    assert.deepEqual(r.globais.get("EIN")!.map((n) => [n.chave, n.valor]), [[["0", ""], "^x^1"]]);
+    assert.deepEqual([...r.globais.keys()], ["EIN", "RF"]);
+  }
+  for (const ruim of [glb("^RF\r\n29\r\n"), glb("^RF\r\n29\r\n^RF(1)\r\n**FIM**\r\n"), glb("^RF\r\n2\r\nquebrou\r\n^RF(1)\r\n3\r\n**FIM**"),
+    glb("^XX\r\n1\r\n**FIM**"), glb(corpo, "outra coisa"), gzipSync(glb(corpo)).subarray(0, 60)])
+    assert.throws(() => lerGlb(ruim, usa), ArquivoInvalido);
+});
+
+test("sobrepor: muda, acrescenta e nunca apaga", () => {
+  const no = (k: string, valor: string) => ({ chave: [k], valor, ref: "" });
+  const { novo, contas } = sobrepor(new Map([["EIN", [no("1", "a"), no("2", "b")]]]), new Map([["EIN", [no("2", "B"), no("3", "c")]]]));
+  assert.deepEqual(novo.get("EIN")!.map((n) => n.valor), ["a", "B", "c"]);
+  assert.deepEqual(contas.find((x) => x.global === "EIN"), { global: "EIN", noArquivo: 2, naBase: 2, novos: 1, mudados: 1 });
 });

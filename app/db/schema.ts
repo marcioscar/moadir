@@ -378,18 +378,23 @@ export const pedidoCompraItens = pgTable(
 
 // ── Prejuízo (histórico gravado pelo sistema antigo) ─────────────────────────
 
-export const prejuizosSemana = pgTable("prejuizos_semana", {
-  semana: integer("semana").primaryKey(),
-  guias: integer("guias").notNull(),
-  totalCentavos: centavos("total_centavos").notNull(),
-});
+/** O sistema antigo recomeça a semana 1 todo ano, por isso o ano faz parte da chave. */
+export const prejuizosSemana = pgTable(
+  "prejuizos_semana",
+  {
+    ano: integer("ano").notNull(),
+    semana: integer("semana").notNull(),
+    guias: integer("guias").notNull(),
+    totalCentavos: centavos("total_centavos").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.ano, t.semana] })],
+);
 
 export const prejuizosHistorico = pgTable(
   "prejuizos_historico",
   {
-    semana: integer("semana")
-      .notNull()
-      .references(() => prejuizosSemana.semana),
+    ano: integer("ano").notNull(),
+    semana: integer("semana").notNull(),
     registro: integer("registro").notNull(),
     data: date("data").notNull(),
     encomendaNumero: integer("encomenda_numero").notNull(),
@@ -399,9 +404,27 @@ export const prejuizosHistorico = pgTable(
     valorCentavos: centavos("valor_centavos").notNull(),
   },
   (t) => [
-    primaryKey({ columns: [t.semana, t.registro] }),
+    primaryKey({ columns: [t.ano, t.semana, t.registro] }),
     index("prejuizos_data_idx").on(t.data),
   ],
+);
+
+/** Planilha fechada pelo site: congela o resultado e entra na semana do fechamento. */
+export const fechamentos = pgTable(
+  "fechamentos",
+  {
+    encomendaId: integer("encomenda_id").primaryKey().references(() => encomendas.id),
+    data: date("data").notNull(),
+    ano: integer("ano").notNull(),
+    semana: integer("semana").notNull(),
+    vendaCentavos: centavos("venda_centavos").notNull(),
+    custoCentavos: centavos("custo_centavos").notNull(),
+    resultadoCentavos: centavos("resultado_centavos").notNull(),
+    /** para devolver a encomenda ao estágio em que estava, se reabrir */
+    estadoAntes: smallint("estado_antes").notNull(),
+    autor: text("autor").notNull(),
+  },
+  (t) => [index("fechamentos_semana_idx").on(t.ano, t.semana)],
 );
 
 // ── UNIEX ────────────────────────────────────────────────────────────────────
@@ -511,10 +534,20 @@ export const importacoes = pgTable("importacoes", {
   arquivo: text("arquivo").notNull(),
   sha256: text("sha256").notNull(),
   extraidoEm: text("extraido_em"),
+  /** momento em que os dados saíram do sistema antigo; arquivo mais velho que o último é recusado */
+  dadosDe: timestamp("dados_de", { mode: "string" }),
   importadoEm: timestamp("importado_em", { withTimezone: true })
     .notNull()
     .defaultNow(),
   resumo: jsonb("resumo").notNull(),
+});
+
+/** Última versão conhecida dos registros do sistema antigo: a base para saber o que mudou lá. */
+export const legadoGlobais = pgTable("legado_globais", {
+  global: text("global").primaryKey(),
+  /** JSON [[chave, valor], ...] compactado com gzip, em base64 */
+  conteudo: text("conteudo").notNull(),
+  registros: integer("registros").notNull(),
 });
 
 export const importacaoOcorrencias = pgTable(
