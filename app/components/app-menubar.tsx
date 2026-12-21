@@ -13,6 +13,8 @@ import {
   ClipboardList,
   PackagePlus,
   TruckIcon,
+  ClockIcon,
+  ShoppingCartIcon,
   WarehouseIcon,
   CalculatorIcon,
 } from "lucide-react";
@@ -32,22 +34,24 @@ type UserInfo = { id: string; nome: string; email: string; role: Role };
 const GRUPOS = [
   {
     label: "Cadastros",
-    prefixos: ["/clientes", "/produtos"],
+    prefixos: ["/clientes", "/produtos", "/compras"],
     minRole: "gerente" as Role,
     itens: [
       { label: "Clientes", path: "/clientes", icon: UsersIcon },
       { label: "Produtos", path: "/produtos", icon: PackageIcon },
+      { label: "Compras", path: "/compras", icon: ShoppingCartIcon },
     ],
   },
   {
     label: "Produção",
-    prefixos: ["/fila", "/atualizacao", "/encomendas", "/consumo", "/entregas", "/entrada-estoque", "/orcamento"],
+    prefixos: ["/fila", "/atualizacao", "/encomendas", "/consumo", "/horas", "/entregas", "/entrada-estoque", "/orcamento"],
     minRole: "operador" as Role,
     itens: [
       { label: "Nova Encomenda", path: "/encomendas/nova", icon: ClipboardList },
       { label: "Fila de Produção", path: "/fila", icon: FactoryIcon },
       { label: "Atualizar Estágio", path: "/atualizacao", icon: Settings2 },
       { label: "Lançar Consumo", path: "/consumo", icon: PackagePlus },
+      { label: "Horas de Máquina", path: "/horas", icon: ClockIcon },
       { label: "Produção e Entrega", path: "/entregas", icon: TruckIcon },
       { label: "Entrada de Estoque", path: "/entrada-estoque", icon: WarehouseIcon },
       { label: "Orçamento", path: "/orcamento", icon: CalculatorIcon },

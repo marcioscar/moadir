@@ -186,7 +186,11 @@ export async function getUsuarioLogado(request: Request): Promise<Usuario | null
 
 export async function requireUsuario(request: Request): Promise<Usuario> {
   const user = await getUsuarioLogado(request);
-  if (!user) throw redirect("/login");
+  if (!user) {
+    const { pathname, search } = new URL(request.url);
+    const voltar = request.method === "GET" && pathname !== "/" ? `?voltar=${encodeURIComponent(pathname + search)}` : "";
+    throw redirect(`/login${voltar}`);
+  }
   if (user.trocarSenha) {
     const { pathname } = new URL(request.url);
     if (!pathname.startsWith("/trocar-senha") && !pathname.startsWith("/logout")) {
@@ -211,10 +215,25 @@ export async function requireAdmin(request: Request): Promise<Usuario> {
   return requireMinRole(request, "admin");
 }
 
-export async function criarSessao(userId: string, request: Request): Promise<string> {
+/** Para onde ir depois do login. Só aceita caminho deste site. */
+export function destinoAposLogin(request: Request): string {
+  const voltar = new URL(request.url).searchParams.get("voltar") ?? "/";
+  const base = "http://interno";
+  try {
+    const url = new URL(voltar, base);
+    return voltar.startsWith("/") && url.origin === base ? url.pathname + url.search : "/";
+  } catch {
+    return "/";
+  }
+}
+
+const TRINTA_DIAS = 30 * 24 * 60 * 60;
+
+export async function criarSessao(user: Usuario, request: Request): Promise<string> {
   const session = await getSession(request);
-  session.set("userId", userId);
-  return sessionStorage.commitSession(session);
+  session.set("userId", user.id);
+  // o operador lê o QR no celular várias vezes ao dia: não dá para pedir senha a cada leitura
+  return sessionStorage.commitSession(session, user.role === "operador" ? { maxAge: TRINTA_DIAS } : undefined);
 }
 
 export async function destruirSessao(request: Request): Promise<string> {

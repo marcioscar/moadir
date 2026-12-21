@@ -1,6 +1,6 @@
 import { Form, redirect, useActionData } from "react-router";
 import type { Route } from "./+types/login";
-import { buscarPorEmail, criarSessao, getUsuarioLogado, verificarSenha } from "~/lib/auth.server";
+import { buscarPorEmail, criarSessao, destinoAposLogin, getUsuarioLogado, verificarSenha } from "~/lib/auth.server";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
@@ -11,7 +11,7 @@ export function meta({}: Route.MetaArgs) {
 
 export async function loader({ request }: Route.LoaderArgs) {
   const user = await getUsuarioLogado(request);
-  if (user) throw redirect(user.trocarSenha ? "/trocar-senha" : "/");
+  if (user) throw redirect(user.trocarSenha ? "/trocar-senha" : destinoAposLogin(request));
   return null;
 }
 
@@ -29,8 +29,8 @@ export async function action({ request }: Route.ActionArgs) {
     return { erro: "E-mail ou senha incorretos." };
   }
 
-  const cookie = await criarSessao(user.id, request);
-  const destino = user.trocarSenha ? "/trocar-senha" : "/";
+  const cookie = await criarSessao(user, request);
+  const destino = user.trocarSenha ? "/trocar-senha" : destinoAposLogin(request);
   throw redirect(destino, { headers: { "Set-Cookie": cookie } });
 }
 

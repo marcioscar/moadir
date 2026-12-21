@@ -265,6 +265,8 @@ export const movimentosEstoque = pgTable(
     custoCentavos: centavos("custo_centavos"),
     ipiCentavos: centavos("ipi_centavos"),
     fornecedorId: integer("fornecedor_id").references(() => fornecedores.id),
+    /** pedido de compra que esta entrada atende */
+    pedidoNumero: integer("pedido_numero").references((): AnyPgColumn => pedidosCompra.numero),
     /** movimento que este desfaz; cada um só pode ser desfeito uma vez */
     estornoDe: bigint("estorno_de", { mode: "number" }).references(
       (): AnyPgColumn => movimentosEstoque.id,
@@ -280,6 +282,7 @@ export const movimentosEstoque = pgTable(
       t.legadoSeq,
     ),
     uniqueIndex("movimentos_estorno_idx").on(t.estornoDe),
+    index("movimentos_pedido_idx").on(t.pedidoNumero),
     index("movimentos_acabado_idx").on(t.acabadoId),
     index("movimentos_item_idx").on(t.itemTipo, t.itemNumero, t.data),
     index("movimentos_data_idx").on(t.data),
@@ -338,6 +341,10 @@ export const pedidosCompra = pgTable("pedidos_compra", {
   numero: integer("numero").primaryKey(),
   dataPedido: date("data_pedido"),
   dataEntrega: date("data_entrega"),
+  fornecedorId: integer("fornecedor_id").references(() => fornecedores.id),
+  observacao: text("observacao"),
+  /** não se espera mais nada dele, mesmo que tenha faltado material */
+  encerrado: boolean("encerrado").notNull().default(false),
 });
 
 export const pedidoCompraItens = pgTable(
@@ -350,6 +357,7 @@ export const pedidoCompraItens = pgTable(
     produtoId: integer("produto_id").references(() => produtos.id),
     fornecedorId: integer("fornecedor_id").references(() => fornecedores.id),
     quantidade: quantidade("quantidade").notNull(),
+    valorUnitario: numeric("valor_unitario", { precision: 14, scale: 4, mode: "number" }),
   },
   (t) => [primaryKey({ columns: [t.pedidoNumero, t.produtoNumero] })],
 );
@@ -442,6 +450,28 @@ export const usuarios = pgTable(
       "usuarios_role_valido",
       sql`${t.role} IN ('admin','gerente','operador')`,
     ),
+  ],
+);
+
+/** Horas de máquina marcadas pela leitura do QR da guia: uma leitura abre, a seguinte fecha. */
+export const apontamentosHora = pgTable(
+  "apontamentos_hora",
+  {
+    id: idAuto(),
+    encomendaId: integer("encomenda_id").notNull().references(() => encomendas.id),
+    /** a hora-máquina, que é um produto do cadastro */
+    produtoId: integer("produto_id").notNull().references(() => produtos.id),
+    inicio: timestamp("inicio", { withTimezone: true }).notNull(),
+    fim: timestamp("fim", { withTimezone: true }),
+    autorInicio: text("autor_inicio").notNull(),
+    autorFim: text("autor_fim"),
+    horas: numeric("horas", { precision: 9, scale: 2, mode: "number" }),
+    consumoId: bigint("consumo_id", { mode: "number" }).references(() => consumos.id),
+    cancelado: boolean("cancelado").notNull().default(false),
+  },
+  (t) => [
+    uniqueIndex("apontamentos_aberto_idx").on(t.encomendaId, t.produtoId).where(sql`${t.fim} IS NULL`),
+    index("apontamentos_inicio_idx").on(t.inicio),
   ],
 );
 

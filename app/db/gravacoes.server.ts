@@ -12,65 +12,18 @@ import {
   estadoAposProducao, ipiCentavos, PRODUZIDA, SAIDA, valorDaQuantidade,
 } from "../regras/entrega.ts";
 import { calcularConsumo } from "../regras/estoque.ts";
+import { UNIDADE_HORA } from "../regras/horas.ts";
 import { calcularGuia, type PesosGuia } from "../regras/guia.ts";
-import { fatorOuBase, indiceDoPreco, precoDoIndice } from "../regras/precos.ts";
-import { semanaDaData } from "../regras/semana.ts";
-import { banco } from "./cliente.server.ts";
+import { indiceDoPreco, precoDoIndice } from "../regras/precos.ts";
 import { hoje } from "./hoje.server.ts";
 import {
-  auditoria, clientes, consumos, encomendas, fatoresSemana, fornecedores, guiaItens, guias,
-  movimentosEstoque, parametros, produtoFornecedores, produtos, unidades,
+  auditar, casasDaUnidade, centavos, comCasas, dataDoMovimento, dataValida, fatorEm, gravar, inteiro,
+  lerContador, num, quantidadeDoMovimento, Recusa, salvarContador, textoOuNulo, type Gravado, type Tx,
+} from "./transacao.server.ts";
+import {
+  clientes, consumos, encomendas, fatoresSemana, fornecedores, guiaItens, guias,
+  movimentosEstoque, produtoFornecedores, produtos, unidades,
 } from "./schema.ts";
-
-type Tx = Parameters<Parameters<ReturnType<typeof banco>["transaction"]>[0]>[0];
-
-/** Recusa por regra de negócio: desfaz a transação e vira mensagem na tela. */
-class Recusa extends Error {}
-
-async function gravar<T extends { ok: boolean; erro?: string }>(acao: (tx: Tx) => Promise<T>): Promise<T> {
-  try {
-    return await banco().transaction(acao);
-  } catch (e) {
-    if (e instanceof Recusa) return { ok: false, erro: e.message } as T;
-    throw e;
-  }
-}
-
-const auditar = (tx: Tx, autor: string, acao: string, chave: string | number, antes: unknown, depois: unknown) =>
-  tx.insert(auditoria).values({ autor, acao, chave: String(chave), antes: antes ?? null, depois: depois ?? null });
-
-/** Campo numérico vazio ou inválido vale 0, como sempre valeu nestas telas. */
-const num = (v: number) => (Number.isFinite(v) ? v : 0);
-const inteiro = (v: number) => Math.trunc(num(v));
-const centavos = (reais: number) => paraBruto(num(reais), 2);
-const comCasas = (v: number, casas: number) => paraBruto(num(v), casas) / 10 ** casas;
-const textoOuNulo = (s: string) => s.trim() || null;
-
-function dataValida(s: string | undefined): string | null {
-  if (!s || !/^\d{4}-\d\d-\d\d$/.test(s)) return null;
-  const d = new Date(`${s}T00:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(s) ? s : null;
-}
-
-async function casasDaUnidade(tx: Tx, codigo: string): Promise<number> {
-  const [u] = await tx.select().from(unidades).where(eq(unidades.codigo, codigo));
-  if (!u) throw new Recusa("unidade nao cadastrada");
-  return u.casas;
-}
-
-async function fatorEm(tx: Tx, data: string): Promise<number> {
-  const [f] = await tx.select().from(fatoresSemana).where(eq(fatoresSemana.semana, semanaDaData(data).chave));
-  return fatorOuBase(f?.fator);
-}
-
-/** Lê um contador travando a linha: dois pedidos ao mesmo tempo não pegam o mesmo número. */
-async function lerContador(tx: Tx, chave: string): Promise<number> {
-  const [p] = await tx.select().from(parametros).where(eq(parametros.chave, chave)).for("update");
-  if (!p) throw new Error(`Contador ${chave} não existe`);
-  return Number(p.valor);
-}
-const salvarContador = (tx: Tx, chave: string, valor: number) =>
-  tx.update(parametros).set({ valor: String(valor) }).where(eq(parametros.chave, chave));
 
 // ── Fator da semana ──────────────────────────────────────────────────────────
 
@@ -194,7 +147,7 @@ export async function criarEncomenda(p: NovaEncomendaParams, autor: string) {
   });
 }
 
-async function travarEncomenda(tx: Tx, id: number) {
+export async function travarEncomenda(tx: Tx, id: number) {
   const [e] = await tx.select().from(encomendas).where(eq(encomendas.id, id)).for("update");
   if (!e) throw new Recusa("encomenda nao encontrada");
   return e;
@@ -293,67 +246,55 @@ export async function salvarGuiaServico(p: SalvarGuiaServicoParams, autor: strin
  * Baixa (ou devolve) o material, lança na encomenda e registra o movimento de estoque.
  * A API antiga não gravava o movimento, e o cartão de estoque deixava de bater.
  */
-export async function lancarConsumo(p: LancarConsumoParams, autor: string) {
-  return gravar(async (tx): Promise<LancarConsumoResposta> => {
-    const e = await travarEncomenda(tx, p.id);
-    const [prod] = await tx.select().from(produtos).where(eq(produtos.id, p.produtoId)).for("update");
-    if (!prod) throw new Recusa("produto nao encontrado");
-    const casas = await casasDaUnidade(tx, prod.unidade);
-    const data = dataValida(p.data) ?? hoje();
-    const r = calcularConsumo({
-      estadoEncomenda: e.estado, operacao: p.tipo, quantidade: num(p.quantidade), unidade: prod.unidade, casas,
-      saldoBruto: paraBruto(prod.saldoDisponivel, casas), indiceCusto: prod.indiceCusto,
-      // custo do dia do lançamento: fica guardado e não muda quando o preço do material mudar
-      fator: await fatorEm(tx, data),
-    });
-    if (!r.ok) throw new Recusa(r.erro);
+export const lancarConsumo = (p: LancarConsumoParams, autor: string): Promise<LancarConsumoResposta> =>
+  gravar((tx) => consumir(tx, p, autor));
 
-    const quantidade = r.quantidadeBruta / 10 ** casas;
-    const saldoDisponivel = r.saldoBruto / 10 ** casas;
-    await tx.update(produtos).set({ saldoDisponivel }).where(eq(produtos.id, prod.id));
-    const [{ ultima }] = await tx
-      .select({ ultima: max(consumos.sequencia) })
-      .from(consumos)
-      .where(eq(consumos.encomendaNumero, e.id));
-    const sequencia = (ultima ?? 0) + 1;
-    const requisicao = p.reg ? String(inteiro(p.reg)) : null;
-    const item = { itemTipo: "P" as const, itemNumero: prod.id, produtoId: prod.id };
-    const [mov] = await tx
-      .insert(movimentosEstoque)
-      .values({
-        ...item, data, operacao: p.tipo, documento: "RF", documentoNumero: requisicao, quantidade,
-        encomendaNumero: e.id, encomendaId: e.id, valorCentavos: Math.abs(r.valorCentavos),
-        custoCentavos: Math.abs(r.valorCentavos),
-      })
-      .returning({ id: movimentosEstoque.id });
-    await tx.insert(consumos).values({
-      ...item, encomendaNumero: e.id, encomendaId: e.id, sequencia, data, operacao: p.tipo, requisicao,
-      unidade: prod.unidade, quantidade, movimentoId: mov.id,
-    });
-    await auditar(tx, autor, "consumo.lancar", `${e.id}/${sequencia}`,
-      { produto: prod.id, saldo: prod.saldoDisponivel },
-      { produto: prod.id, saldo: saldoDisponivel, tipo: p.tipo, quantidade, valorCentavos: r.valorCentavos });
-    return { ok: true, seq: sequencia, valorCentavos: r.valorCentavos };
+/** `mesmoPronta`: horas de máquina começadas antes de a encomenda ficar pronta ainda entram. */
+export async function consumir(tx: Tx, p: LancarConsumoParams, autor: string, mesmoPronta = false) {
+  const e = await travarEncomenda(tx, p.id);
+  const [prod] = await tx.select().from(produtos).where(eq(produtos.id, p.produtoId)).for("update");
+  if (!prod) throw new Recusa("produto nao encontrado");
+  const casas = await casasDaUnidade(tx, prod.unidade);
+  const data = dataValida(p.data) ?? hoje();
+  const r = calcularConsumo({
+    estadoEncomenda: mesmoPronta ? 0 : e.estado, operacao: p.tipo,
+    // hora de máquina não é material guardado: o saldo dela não limita o lançamento
+    exigeSaldo: prod.unidade !== UNIDADE_HORA, quantidade: num(p.quantidade), unidade: prod.unidade, casas,
+    saldoBruto: paraBruto(prod.saldoDisponivel, casas), indiceCusto: prod.indiceCusto,
+    // custo do dia do lançamento: fica guardado e não muda quando o preço do material mudar
+    fator: await fatorEm(tx, data),
   });
+  if (!r.ok) throw new Recusa(r.erro);
+
+  const quantidade = r.quantidadeBruta / 10 ** casas;
+  const saldoDisponivel = r.saldoBruto / 10 ** casas;
+  await tx.update(produtos).set({ saldoDisponivel }).where(eq(produtos.id, prod.id));
+  const [{ ultima }] = await tx
+    .select({ ultima: max(consumos.sequencia) })
+    .from(consumos)
+    .where(eq(consumos.encomendaNumero, e.id));
+  const sequencia = (ultima ?? 0) + 1;
+  const requisicao = p.reg ? String(inteiro(p.reg)) : null;
+  const item = { itemTipo: "P" as const, itemNumero: prod.id, produtoId: prod.id };
+  const [mov] = await tx
+    .insert(movimentosEstoque)
+    .values({
+      ...item, data, operacao: p.tipo, documento: "RF", documentoNumero: requisicao, quantidade,
+      encomendaNumero: e.id, encomendaId: e.id, valorCentavos: Math.abs(r.valorCentavos),
+      custoCentavos: Math.abs(r.valorCentavos),
+    })
+    .returning({ id: movimentosEstoque.id });
+  const [consumo] = await tx.insert(consumos).values({
+    ...item, encomendaNumero: e.id, encomendaId: e.id, sequencia, data, operacao: p.tipo, requisicao,
+    unidade: prod.unidade, quantidade, movimentoId: mov.id,
+  }).returning({ id: consumos.id });
+  await auditar(tx, autor, "consumo.lancar", `${e.id}/${sequencia}`,
+    { produto: prod.id, saldo: prod.saldoDisponivel },
+    { produto: prod.id, saldo: saldoDisponivel, tipo: p.tipo, quantidade, valorCentavos: r.valorCentavos });
+  return { ok: true, seq: sequencia, valorCentavos: r.valorCentavos, consumoId: consumo.id };
 }
 
 // ── Produção pronta, entrega e entrada de material ───────────────────────────
-
-export type Gravado = { ok: boolean; erro?: string };
-
-/** Data de um movimento físico: precisa existir e não pode estar no futuro. */
-function dataDoMovimento(s: string): string {
-  const data = dataValida(s);
-  if (!data) throw new Recusa("data invalida");
-  if (data > hoje()) throw new Recusa("a data nao pode ser futura");
-  return data;
-}
-
-function quantidadeDoMovimento(q: number, casas: number): number {
-  const bruta = paraBruto(num(q), casas);
-  if (bruta <= 0) throw new Recusa("quantidade deve ser maior que zero");
-  return bruta;
-}
 
 /** Produto pronto entra no estoque da encomenda. Pode ser lançado em partes. */
 export async function registrarProducao(
@@ -414,48 +355,47 @@ export async function registrarEntrega(
 }
 
 /** Material comprado ou transferido entra no estoque. Não mexe no custo do cadastro. */
-export async function registrarEntrada(
-  p: {
-    produtoId: number; fornecedorId: number; documento: string; numero: string;
-    quantidade: number; valor: number; data: string;
-  },
-  autor: string,
-) {
-  return gravar(async (tx): Promise<Gravado> => {
-    const [prod] = await tx.select().from(produtos).where(eq(produtos.id, inteiro(p.produtoId))).for("update");
-    if (!prod) throw new Recusa("produto nao encontrado");
-    const [forn] = await tx.select().from(fornecedores).where(eq(fornecedores.id, inteiro(p.fornecedorId)));
-    if (!forn) throw new Recusa("escolha o fornecedor");
-    if (p.documento !== "NF" && p.documento !== "RE") throw new Recusa("documento invalido");
-    const documentoNumero = p.numero.trim();
-    if (p.documento === "NF" && !documentoNumero) throw new Recusa("informe o numero da nota");
-    const casas = await casasDaUnidade(tx, prod.unidade);
-    const data = dataDoMovimento(p.data);
-    const bruta = quantidadeDoMovimento(p.quantidade, casas);
-    const valorCentavos = centavos(p.valor);
-    if (valorCentavos < 0) throw new Recusa("valor invalido");
-    const quantidade = bruta / 10 ** casas;
-    const saldoDisponivel = (paraBruto(prod.saldoDisponivel, casas) + bruta) / 10 ** casas;
-    await tx.update(produtos).set({ saldoDisponivel, ultimoFornecedorId: forn.id }).where(eq(produtos.id, prod.id));
-    await tx
-      .insert(produtoFornecedores)
-      .values({ produtoId: prod.id, fornecedorId: forn.id, ultimaCompra: data })
-      .onConflictDoUpdate({
-        target: [produtoFornecedores.produtoId, produtoFornecedores.fornecedorId],
-        set: { ultimaCompra: sql`greatest(${produtoFornecedores.ultimaCompra}, excluded.ultima_compra)` },
-      });
-    const custoUnitario = precoDoIndice(prod.indiceCusto, await fatorEm(tx, data));
-    await tx.insert(movimentosEstoque).values({
-      data, operacao: ENTRADA, documento: p.documento,
-      documentoNumero: documentoNumero || data.slice(8, 10) + data.slice(5, 7),
-      itemTipo: "P", itemNumero: prod.id, produtoId: prod.id, quantidade, valorCentavos,
-      custoCentavos: valorDaQuantidade(custoUnitario, bruta, casas),
-      ipiCentavos: ipiCentavos(valorCentavos, prod.classifFiscal, prod.tributaIpi), fornecedorId: forn.id,
+export const registrarEntrada = (p: Entrada, autor: string) => gravar((tx) => darEntrada(tx, p, autor));
+
+export type Entrada = {
+  produtoId: number; fornecedorId: number; documento: string; numero: string;
+  quantidade: number; valor: number; data: string;
+};
+
+export async function darEntrada(tx: Tx, p: Entrada, autor: string, pedidoNumero?: number): Promise<Gravado> {
+  const [prod] = await tx.select().from(produtos).where(eq(produtos.id, inteiro(p.produtoId))).for("update");
+  if (!prod) throw new Recusa("produto nao encontrado");
+  const [forn] = await tx.select().from(fornecedores).where(eq(fornecedores.id, inteiro(p.fornecedorId)));
+  if (!forn) throw new Recusa("escolha o fornecedor");
+  if (p.documento !== "NF" && p.documento !== "RE") throw new Recusa("documento invalido");
+  const documentoNumero = p.numero.trim();
+  if (p.documento === "NF" && !documentoNumero) throw new Recusa("informe o numero da nota");
+  const casas = await casasDaUnidade(tx, prod.unidade);
+  const data = dataDoMovimento(p.data);
+  const bruta = quantidadeDoMovimento(p.quantidade, casas);
+  const valorCentavos = centavos(p.valor);
+  if (valorCentavos < 0) throw new Recusa("valor invalido");
+  const quantidade = bruta / 10 ** casas;
+  const saldoDisponivel = (paraBruto(prod.saldoDisponivel, casas) + bruta) / 10 ** casas;
+  await tx.update(produtos).set({ saldoDisponivel, ultimoFornecedorId: forn.id }).where(eq(produtos.id, prod.id));
+  await tx
+    .insert(produtoFornecedores)
+    .values({ produtoId: prod.id, fornecedorId: forn.id, ultimaCompra: data })
+    .onConflictDoUpdate({
+      target: [produtoFornecedores.produtoId, produtoFornecedores.fornecedorId],
+      set: { ultimaCompra: sql`greatest(${produtoFornecedores.ultimaCompra}, excluded.ultima_compra)` },
     });
-    await auditar(tx, autor, "estoque.entrada", prod.id,
-      { saldo: prod.saldoDisponivel }, { saldo: saldoDisponivel, quantidade, valorCentavos, fornecedor: forn.id, data });
-    return { ok: true };
+  const custoUnitario = precoDoIndice(prod.indiceCusto, await fatorEm(tx, data));
+  await tx.insert(movimentosEstoque).values({
+    data, operacao: ENTRADA, documento: p.documento,
+    documentoNumero: documentoNumero || data.slice(8, 10) + data.slice(5, 7),
+    itemTipo: "P", itemNumero: prod.id, produtoId: prod.id, quantidade, valorCentavos,
+    custoCentavos: valorDaQuantidade(custoUnitario, bruta, casas),
+    ipiCentavos: ipiCentavos(valorCentavos, prod.classifFiscal, prod.tributaIpi), fornecedorId: forn.id, pedidoNumero,
   });
+  await auditar(tx, autor, "estoque.entrada", prod.id,
+    { saldo: prod.saldoDisponivel }, { saldo: saldoDisponivel, quantidade, valorCentavos, fornecedor: forn.id, data });
+  return { ok: true };
 }
 
 /** Desfaz produção, entrega ou entrada lançada pelo site, gravando o movimento contrário. */
@@ -486,7 +426,7 @@ export async function estornarMovimento(movimentoId: number, autor: string) {
       documento: achado.documento, documentoNumero: achado.documentoNumero, itemTipo: achado.itemTipo,
       itemNumero: achado.itemNumero, produtoId: achado.produtoId, acabadoId: achado.acabadoId,
       quantidade: achado.quantidade, valorCentavos: achado.valorCentavos, custoCentavos: achado.custoCentavos,
-      ipiCentavos: achado.ipiCentavos, fornecedorId: achado.fornecedorId, estornoDe: achado.id,
+      ipiCentavos: achado.ipiCentavos, fornecedorId: achado.fornecedorId, pedidoNumero: achado.pedidoNumero, estornoDe: achado.id,
     });
     if (e) {
       const [{ entregue }] = await tx

@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { Users } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import type { Route } from "./+types/clientes";
+import { formatarDocumento } from "~/regras/documento.ts";
 import { listarClientes } from "~/db/consultas.server";
 import { requireMinRole } from "~/lib/auth.server";
 import { Button } from "~/components/ui/button";
@@ -19,14 +20,6 @@ export async function loader({ request }: Route.LoaderArgs) {
   await requireMinRole(request, "gerente");
   const data = await listarClientes({ limite: 100000 });
   return data;
-}
-
-function formatarCnpj(cnpj: string) {
-  if (!cnpj || cnpj.length !== 14) return cnpj || "—";
-  return cnpj.replace(
-    /^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,
-    "$1.$2.$3/$4-$5",
-  );
 }
 
 type Cliente = Route.ComponentProps["loaderData"]["clientes"][number];
@@ -60,7 +53,7 @@ const columns: ColumnDef<Cliente>[] = [
     accessorKey: "cnpj",
     header: "CNPJ",
     cell: ({ row }) => (
-      <span className="font-mono text-xs">{formatarCnpj(row.original.cnpj)}</span>
+      <span className="font-mono text-xs">{formatarDocumento(row.original.cnpj) || "—"}</span>
     ),
   },
   {
@@ -87,10 +80,13 @@ export default function Clientes({ loaderData }: Route.ComponentProps) {
         <div className="flex-1">
           <h1 className="text-2xl font-semibold tracking-tight">Clientes</h1>
           <p className="text-sm text-muted-foreground">
-            Listagem consultada da API.
+            Cadastro de clientes da fábrica.
           </p>
         </div>
         <Badge variant="secondary">{total} cliente(s)</Badge>
+        <Button asChild size="sm">
+          <Link to="/clientes/novo">Novo cliente</Link>
+        </Button>
       </div>
 
       <Card>

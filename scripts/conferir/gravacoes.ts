@@ -2,6 +2,9 @@
 // Só aceita o banco moadir_homolog. Suja os dados: recarregue depois se precisar.
 import assert from "node:assert/strict";
 import * as ler from "../../app/db/consultas.server.ts";
+import { alterarCliente, criarCliente } from "../../app/db/clientes.server.ts";
+import * as compras from "../../app/db/compras.server.ts";
+import * as horas from "../../app/db/horas.server.ts";
 import * as g from "../../app/db/gravacoes.server.ts";
 import { nomeDoBanco, novoCliente, urlDoBanco } from "../banco/conexao.ts";
 
@@ -166,8 +169,98 @@ assert.deepEqual(await g.definirFator("3501", 20000, AUTOR), { ok: true, semana:
 assert.equal((await g.definirFator("35A1", 1, AUTOR)).ok, false);
 passo("produto e fator da semana");
 
+// clientes
+const ficha = {
+  nome: " Cliente  de teste ", fantasia: "Teste", cnpj: "12.ABC.345/01DE-35", inscricao: "", endereco: "Rua A", bairro: "",
+  cidade: "Brasilia", uf: "df", cep: "70000-000", telefone1: "(61) 3333-4444", telefone2: "", aceitarRepetido: false,
+};
+const novos = await Promise.all([1, 2, 3].map(() => criarCliente({ ...ficha, cnpj: "" }, AUTOR)));
+assert.equal(new Set(novos.map((x) => x.id)).size, 3);
+await c.query("UPDATE clientes SET cnpj = NULL WHERE cnpj = '12ABC34501DE35'");
+const cl = await criarCliente(ficha, AUTOR);
+assert.ok(cl.ok, cl.erro);
+const lidoCli = await ler.obterCliente(cl.id!);
+assert.deepEqual(
+  [lidoCli.nome, lidoCli.cnpj, lidoCli.uf, lidoCli.cep, lidoCli.telefone1, lidoCli.fantasia],
+  ["Cliente de teste", "12ABC34501DE35", "DF", "70000000", "6133334444", "Teste"],
+);
+const igual = await criarCliente(ficha, AUTOR);
+assert.deepEqual([igual.ok, igual.repetido], [false, true]);
+assert.ok((await criarCliente({ ...ficha, aceitarRepetido: true }, AUTOR)).ok);
+for (const troca of [{ nome: " " }, { cnpj: "123" }, { uf: "D1" }, { cep: "123" }])
+  assert.equal((await alterarCliente(cl.id!, { ...ficha, ...troca }, AUTOR)).ok, false);
+assert.ok((await alterarCliente(cl.id!, { ...ficha, cidade: "Goiania" }, AUTOR)).ok);
+assert.equal((await ler.obterCliente(cl.id!)).cidade, "Goiania");
+assert.equal((await alterarCliente(99_999_999, ficha, AUTOR)).ok, false);
+passo("clientes: número único, documento conferido e repetido avisado");
+
+// compras
+const compra = {
+  fornecedorId: 1, fornecedorNovo: "", dataPedido: dia, dataEntrega: dia, observacao: "",
+  itens: [{ produtoId: poli, quantidade: 100, valorUnitario: 9.5 }],
+};
+const doTeste = await Promise.all([1, 2, 3].map(() => compras.criarCompra(compra, AUTOR)));
+assert.equal(new Set(doTeste.map((x) => x.numero)).size, 3);
+const nc = doTeste[0].numero!;
+const fornNovo = `Fornecedor ${Date.now()}`;
+assert.ok((await compras.criarCompra({ ...compra, fornecedorId: 0, fornecedorNovo: fornNovo }, AUTOR)).ok);
+assert.equal((await um("SELECT count(*)::int n FROM fornecedores WHERE nome=$1", fornNovo)).n, 1);
+for (const troca of [
+  { fornecedorId: 0 }, { itens: [] }, { itens: [compra.itens[0], compra.itens[0]] }, { dataEntrega: "2000-01-01" },
+  { itens: [{ ...compra.itens[0], quantidade: 0 }] },
+]) assert.equal((await compras.criarCompra({ ...compra, ...troca }, AUTOR)).ok, false);
+const chega = { produtoId: poli, documento: "NF", numero: "77", quantidade: 40, valor: 380, data: dia };
+const sc = await saldo();
+const situacao = async () => { const { pedido } = (await compras.obterCompra(nc))!; return [pedido.situacao, pedido.itens[0].falta]; };
+assert.deepEqual(await situacao(), ["Aberto", 100]);
+assert.ok((await compras.receberCompra(nc, chega, AUTOR)).ok);
+assert.deepEqual(await situacao(), ["Recebido em parte", 60]);
+assert.equal(await saldo(), Number((sc + 40).toFixed(3)));
+assert.ok((await compras.receberCompra(nc, { ...chega, quantidade: 60 }, AUTOR)).ok);
+assert.deepEqual(await situacao(), ["Recebido", 0]);
+for (const m of (await compras.obterCompra(nc))!.entradas) assert.ok((await g.estornarMovimento(m.id, AUTOR)).ok);
+assert.deepEqual(await situacao(), ["Aberto", 100]);
+assert.equal(await saldo(), sc);
+assert.ok((await compras.encerrarCompra(nc, true, AUTOR)).ok);
+assert.equal((await compras.receberCompra(nc, chega, AUTOR)).ok, false);
+assert.equal((await compras.receberCompra(doTeste[1].numero!, { ...chega, produtoId: pig }, AUTOR)).ok, false);
+assert.equal((await compras.receberCompra(5020, chega, AUTOR)).ok, false); // pedido do sistema antigo
+passo("compras: pedido, recebimento em partes, desfazer e encerrar");
+
+// horas pelo QR
+const eh = (await g.criarEncomenda(base, AUTOR)).id!;
+const HORA = 3_600_000;
+const t0 = Date.now() - 100 * HORA;
+const le = (h: number, maq = 1) => horas.registrarLeitura(eh, maq, AUTOR, new Date(t0 + h * HORA));
+const duplas = await Promise.all([le(0), le(0.001), le(0.002)]);
+assert.deepEqual(duplas.map((x) => x.leitura).sort(), ["inicio", "repetida", "repetida"]);
+assert.equal((await le(0.5, 4)).leitura, "inicio"); // outra máquina, ao mesmo tempo
+const fins = await Promise.all([le(1.5), le(1.501)]);
+assert.deepEqual(fins.map((x) => x.leitura).sort(), ["fim", "repetida"]);
+const consumoH = await um("SELECT count(*)::int n, sum(quantidade)::float8 q FROM consumos WHERE encomenda_id=$1 AND produto_id=1", eh);
+assert.equal(consumoH.n, 1);
+assert.ok(Math.abs(consumoH.q - 1.5) <= 0.01);
+assert.ok((await ler.obterPlanilha(eh)).resumo.direto > 0);
+assert.equal((await le(2)).leitura, "inicio");
+await g.atualizarEstadoEncomenda(eh, 6, AUTOR); // ficou pronta com a máquina ainda aberta
+assert.equal((await le(3)).leitura, "fim");
+assert.equal((await le(4)).ok, false);
+await g.atualizarEstadoEncomenda(eh, 2, AUTOR);
+const longa = await le(30, 4); // esqueceram de ler no fim
+assert.equal(longa.leitura, "conferir");
+assert.equal((await horas.fecharComHoras(longa.apontamentoId!, 500, AUTOR)).ok, false);
+assert.ok((await horas.fecharComHoras(longa.apontamentoId!, 8.25, AUTOR)).ok);
+assert.equal((await horas.fecharComHoras(longa.apontamentoId!, 1, AUTOR)).ok, false);
+const canc = await Promise.all([1, 2].map(() => horas.cancelarHoras(longa.apontamentoId!, AUTOR)));
+assert.equal(canc.filter((x) => x.ok).length, 1);
+const liquido = await um("SELECT sum(CASE operacao WHEN 2 THEN quantidade ELSE -quantidade END)::float8 q FROM movimentos_estoque WHERE encomenda_id=$1 AND produto_id=4", eh);
+assert.equal(liquido.q, 0);
+assert.equal((await horas.registrarLeitura(eh, 9, AUTOR)).ok, false);
+assert.equal((await horas.registrarLeitura(99_999_999, 1, AUTOR)).ok, false);
+passo("horas: início, fim, leitura repetida, esquecida e cancelada");
+
 const a = await um("SELECT count(*)::int n, count(DISTINCT acao)::int acoes FROM auditoria WHERE autor=$1", AUTOR);
-assert.equal(a.acoes, 12);
+assert.equal(a.acoes, 20);
 passo(`auditoria: ${a.n} registros, só do que foi gravado`);
 await c.end();
 process.exit(0);

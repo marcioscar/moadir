@@ -45,6 +45,7 @@ export function calcularConsumo(p: {
   saldoBruto: number;
   indiceCusto: number;
   fator: number;
+  exigeSaldo?: boolean;
 }): ResultadoConsumo {
   const erro = (texto: string) => ({ ok: false as const, erro: texto });
   if (p.operacao !== CONSUMO && p.operacao !== DEVOLUCAO)
@@ -54,7 +55,7 @@ export function calcularConsumo(p: {
     return erro(`encomenda ja fechada (estado ${p.estadoEncomenda}) - nao aceita novos lancamentos`);
   const quantidadeBruta = paraBruto(p.quantidade, p.casas);
   if (quantidadeBruta <= 0) return erro("quantidade invalida para a unidade do produto");
-  if (p.operacao === CONSUMO && quantidadeBruta > p.saldoBruto) {
+  if (p.exigeSaldo !== false && p.operacao === CONSUMO && quantidadeBruta > p.saldoBruto) {
     const saldo = (p.saldoBruto / 10 ** p.casas).toFixed(p.casas);
     return erro(`quantidade maior que o disponivel (${saldo} ${p.unidade})`);
   }

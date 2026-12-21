@@ -157,3 +157,25 @@ test("planilha: custo guardado vale mais que o do cadastro", () => {
   assert.deepEqual(r.consumos, [500, -120, 0]);
   assert.equal(r.resumo.direto, 380);
 });
+
+test("horas: leitura do QR alterna início e fim", async () => {
+  const { decidirLeitura, horasEntre } = await import("./horas.ts");
+  const em = (min: number) => new Date(Date.UTC(2026, 11, 21, 8, min));
+  assert.equal(decidirLeitura(undefined, em(0)), "inicio");
+  assert.equal(decidirLeitura({ inicio: em(0), fim: null }, new Date(em(0).getTime() + 59_000)), "repetida");
+  assert.equal(decidirLeitura({ inicio: em(0), fim: null }, em(90)), "fim");
+  assert.equal(decidirLeitura({ inicio: em(0), fim: em(90) }, em(90)), "repetida");
+  assert.equal(decidirLeitura({ inicio: em(0), fim: em(90) }, em(95)), "inicio");
+  assert.equal(decidirLeitura({ inicio: em(0), fim: null }, em(24 * 60 + 5)), "conferir");
+  assert.deepEqual([horasEntre(em(0), em(90)), horasEntre(em(0), em(20)), horasEntre(em(0), em(0))], [1.5, 0.33, 0.01]);
+});
+
+test("documento: CPF, CNPJ e o CNPJ com letras", async () => {
+  const { documentoValido, formatarDocumento, limparDocumento } = await import("./documento.ts");
+  // exemplos públicos da Receita e da documentação do CPF
+  for (const ok of ["11.222.333/0001-81", "12.ABC.345/01DE-35", "111.444.777-35"])
+    assert.equal(documentoValido(limparDocumento(ok)), true, ok);
+  for (const ruim of ["11.222.333/0001-82", "12.ABC.345/01DE-36", "111.444.777-36", "00000000000", "123", ""])
+    assert.equal(documentoValido(limparDocumento(ruim)), false, ruim);
+  assert.equal(formatarDocumento("12ABC34501DE35"), "12.ABC.345/01DE-35");
+});

@@ -11,10 +11,16 @@ export default [
   route("logout", "routes/logout.ts"),
   route("trocar-senha", "routes/trocar-senha.tsx"),
 
+  // Leitura do QR da guia no celular (exige login, sem o menu)
+  route("h/ok/:id", "routes/h.ok.$id.tsx"),
+  route("h/:id/:maquina", "routes/h.$id.$maquina.tsx"),
+
   // Rotas protegidas (dentro do layout autenticado)
   layout("layouts/app-layout.tsx", [
     index("routes/dashboard.tsx"),
     route("clientes", "routes/clientes.tsx"),
+    route("clientes/novo", "routes/clientes.novo.tsx"),
+    route("clientes/:id/editar", "routes/clientes.$id.editar.tsx"),
     route("clientes/:id", "routes/clientes.$id.tsx"),
     route("produtos", "routes/produtos.tsx"),
     route("produtos/novo", "routes/produtos.novo.tsx"),
@@ -23,6 +29,10 @@ export default [
     route("consumo", "routes/consumo.tsx"),
     route("entregas", "routes/entregas.tsx"),
     route("entregas/:id", "routes/entregas.$id.tsx"),
+    route("horas", "routes/horas.tsx"),
+    route("compras", "routes/compras.tsx"),
+    route("compras/nova", "routes/compras.nova.tsx"),
+    route("compras/:numero", "routes/compras.$numero.tsx"),
     route("entrada-estoque", "routes/entrada-estoque.tsx"),
     route("planilha/:id", "routes/planilha.$id.tsx"),
     route("atualizacao", "routes/atualizacao.tsx"),

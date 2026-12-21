@@ -1,6 +1,7 @@
-import { Link } from "react-router";
+import { data, Link } from "react-router";
 import { ArrowLeft } from "lucide-react";
 import type { Route } from "./+types/clientes.$id";
+import { formatarDocumento } from "~/regras/documento.ts";
 import { obterCliente } from "~/db/consultas.server";
 import { requireMinRole } from "~/lib/auth.server";
 import { Button } from "~/components/ui/button";
@@ -21,7 +22,9 @@ export function meta({ loaderData }: Route.MetaArgs) {
 
 export async function loader({ params, request }: Route.LoaderArgs) {
   await requireMinRole(request, "gerente");
-  return obterCliente(Number(params.id));
+  const cliente = await obterCliente(Number(params.id) || 0);
+  if (!cliente.nome) throw data("Cliente não encontrado", { status: 404 });
+  return cliente;
 }
 
 function Campo({ rotulo, valor }: { rotulo: string; valor?: string }) {
@@ -40,12 +43,17 @@ export default function ClienteDetalhe({ loaderData }: Route.ComponentProps) {
 
   return (
     <main className="mx-auto max-w-3xl space-y-6 p-6">
-      <Button asChild variant="ghost" size="sm">
-        <Link to="/clientes">
-          <ArrowLeft className="size-4" />
-          Voltar
-        </Link>
-      </Button>
+      <div className="flex justify-between">
+        <Button asChild variant="ghost" size="sm">
+          <Link to="/clientes">
+            <ArrowLeft className="size-4" />
+            Voltar
+          </Link>
+        </Button>
+        <Button asChild variant="outline" size="sm">
+          <Link to={`/clientes/${c.id}/editar`}>Editar</Link>
+        </Button>
+      </div>
 
       <Card>
         <CardHeader>
@@ -56,7 +64,7 @@ export default function ClienteDetalhe({ loaderData }: Route.ComponentProps) {
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Campo rotulo="ID" valor={String(c.id)} />
-          <Campo rotulo="CNPJ" valor={c.cnpj} />
+          <Campo rotulo="CNPJ / CPF" valor={formatarDocumento(c.cnpj)} />
           <Campo rotulo="Inscrição" valor={c.inscricao} />
           <Campo rotulo="Endereço" valor={c.endereco} />
           <Campo rotulo="Bairro" valor={c.bairro} />

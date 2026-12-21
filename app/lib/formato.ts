@@ -22,3 +22,15 @@ export function fmtData(iso: string) {
   const [y, m, d] = iso.split("-");
   return `${d}/${m}/${y}`;
 }
+
+/** Data e hora em Brasília: servidor e celular mostram o mesmo. */
+export const fmtHora = (iso: string) =>
+  new Date(iso).toLocaleString("pt-BR", {
+    timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
+  });
+
+/** 1,5 → "1h30" */
+export function fmtDuracao(horas: number) {
+  const min = Math.round(horas * 60);
+  return `${Math.floor(min / 60)}h${String(min % 60).padStart(2, "0")}`;
+}

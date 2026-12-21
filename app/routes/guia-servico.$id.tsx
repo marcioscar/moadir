@@ -26,6 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
+import { QrHoras } from "~/components/qr-horas";
 import { ProdutoPicker } from "~/components/produto-picker";
 import { BLENDAS } from "~/lib/blendas";
 import { sugerirBobinas60cm } from "~/lib/bobinas";
@@ -41,7 +42,9 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   await requireUsuario(request);
   const id = Number(params.id);
   if (!id) throw new Response("ID inválido", { status: 400 });
-  return buscarGuiaServico(id);
+  // o QR impresso precisa do endereço público, mesmo que a guia seja aberta por outro
+  const siteUrl = process.env.SITE_URL ?? "https://fabrica.empacatacadista.com.br";
+  return { ...(await buscarGuiaServico(id)), siteUrl };
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
@@ -182,7 +185,7 @@ export default function GuiaServicoPage({
   const salvando = nav.state === "submitting";
   const erro = (actionData as { erro?: string } | undefined)?.erro;
 
-  const { encomendaId, existeGuia, encomenda, guia } = loaderData;
+  const { encomendaId, existeGuia, encomenda, guia, siteUrl } = loaderData;
   const [modo, setModo] = React.useState<"editar" | "visualizar">(
     existeGuia ? "visualizar" : "editar",
   );
@@ -781,6 +784,7 @@ export default function GuiaServicoPage({
               encomendaId={encomendaId}
               encomenda={encomenda}
               guia={guia}
+              siteUrl={siteUrl}
               tipoNome={tipoNome}
               materialNome={materialNome}
               dim={dim}
@@ -789,6 +793,7 @@ export default function GuiaServicoPage({
               encomendaId={encomendaId}
               encomenda={encomenda}
               guia={guia}
+              siteUrl={siteUrl}
               tipoNome={tipoNome}
               materialNome={materialNome}
               solda={solda}
@@ -798,12 +803,14 @@ export default function GuiaServicoPage({
               encomendaId={encomendaId}
               encomenda={encomenda}
               guia={guia}
+              siteUrl={siteUrl}
               tipoNome={tipoNome}
             />
             <RequisicaoUnimat
               encomendaId={encomendaId}
               encomenda={encomenda}
               guia={guia}
+              siteUrl={siteUrl}
             />
           </div>
         )
@@ -816,12 +823,14 @@ type SecaoProps = {
   encomendaId: number;
   encomenda: Route.ComponentProps["loaderData"]["encomenda"];
   guia: NonNullable<Route.ComponentProps["loaderData"]["guia"]>;
+  siteUrl: string;
 };
 
 function GuiaUniex({
   encomendaId,
   encomenda,
   guia,
+  siteUrl,
   tipoNome,
   materialNome,
   dim,
@@ -848,6 +857,7 @@ function GuiaUniex({
           via={viaLabel(guia.via)}
         />
         <CabecalhoDados encomenda={encomenda} encomendaId={encomendaId} />
+        <QrHoras siteUrl={siteUrl} encomendaId={encomendaId} maquinas={[1]} />
 
         <div>
           <p className="mb-2 text-xs font-medium text-muted-foreground">
@@ -974,6 +984,7 @@ function GuiaUnicort({
   encomendaId,
   encomenda,
   guia,
+  siteUrl,
   tipoNome,
   materialNome,
   solda,
@@ -984,6 +995,8 @@ function GuiaUnicort({
   solda: "SL" | "SF";
   pigmentado: boolean;
 }) {
+  // "SPBNI2 ..." = 2 cores; o filme tratado também vai para a impressão
+  const impresso = /^[A-Z]+I\d/.test(encomenda.produto) || guia.tratamento !== "";
   return (
     <Card className="print:break-after-page print:rounded-none print:border-0 print:shadow-none">
       <CardContent className="space-y-5 pt-6 print:pt-0">
@@ -992,6 +1005,7 @@ function GuiaUnicort({
           via={viaLabel(guia.via)}
         />
         <CabecalhoDados encomenda={encomenda} encomendaId={encomendaId} />
+        <QrHoras siteUrl={siteUrl} encomendaId={encomendaId} maquinas={[4]} />
 
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           <Campo label="Tipo" value={tipoNome} />
@@ -1018,6 +1032,13 @@ function GuiaUnicort({
           <Campo label="Cintar com" value={guia.cintados} />
           <Campo label="Empacotar de" value={`${guia.pacotes} unidades`} />
         </div>
+
+        {/* longe do QR do corte, para o celular não ler um pelo outro */}
+        {impresso && (
+          <div className="pt-6">
+            <QrHoras siteUrl={siteUrl} encomendaId={encomendaId} maquinas={[5, 2, 3]} />
+          </div>
+        )}
       </CardContent>
     </Card>
   );
