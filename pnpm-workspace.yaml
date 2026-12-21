@@ -1,3 +1,5 @@
+allowBuilds:
+  esbuild: false
 minimumReleaseAgeExclude:
   - '@react-router/dev@8.0.0'
   - '@react-router/express@8.0.0'
