@@ -6,6 +6,7 @@
     "build": "react-router build",
     "dev": "react-router dev",
     "start": "react-router-serve ./build/server/index.js",
+    "tunel": "ssh -N -o ExitOnForwardFailure=yes -L 9080:127.0.0.1:9080 -L 5433:127.0.0.1:5432 Moadir",
     "typecheck": "react-router typegen && tsc"
   },
   "dependencies": {

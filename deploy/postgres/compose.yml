@@ -1,0 +1,31 @@
+# PostgreSQL do moadir. Na VPS fica em /opt/postgres (fora de /opt/moadir).
+# As senhas são geradas pelo instalar.sh em /opt/postgres/.env (não versionado).
+name: moadir-postgres
+services:
+  postgres:
+    image: postgres:17-bookworm
+    container_name: moadir-postgres
+    restart: unless-stopped
+    # Só 127.0.0.1: porta publicada pelo Docker passa POR FORA do ufw.
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?rode instalar.sh}
+      APP_PASSWORD: ${APP_PASSWORD:?rode instalar.sh}
+      HOMOLOG_PASSWORD: ${HOMOLOG_PASSWORD:?rode instalar.sh}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale-provider=icu --icu-locale=pt-BR --data-checksums"
+      TZ: America/Sao_Paulo
+      PGTZ: America/Sao_Paulo
+    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "max_connections=50"]
+    shm_size: 128mb
+    mem_limit: 1g
+    volumes:
+      - dados:/var/lib/postgresql/data
+      - ./init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+volumes:
+  dados:
