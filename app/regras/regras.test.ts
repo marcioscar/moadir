@@ -143,3 +143,17 @@ test("entrega: IPI, valor e estágios", async () => {
   assert.equal(e.estadoAposEstorno({ estado: 6, saldoBruto: 0, entregueBruto: 0 }), 5);
   assert.equal(e.estadoAposEstorno({ estado: 3, saldoBruto: 0, entregueBruto: 0 }), 3);
 });
+
+test("planilha: custo guardado vale mais que o do cadastro", () => {
+  const consumo = { unidade: "KG", casas: 3, quantidadeBruta: 1000, indiceCusto: 999 };
+  const r = calcularPlanilha({
+    ...planilha,
+    consumos: [
+      { ...consumo, operacao: 2, custoCentavos: 500 },
+      { ...consumo, operacao: 4, custoCentavos: 120 },
+      { ...consumo, operacao: 2, custoCentavos: 0 },
+    ],
+  });
+  assert.deepEqual(r.consumos, [500, -120, 0]);
+  assert.equal(r.resumo.direto, 380);
+});

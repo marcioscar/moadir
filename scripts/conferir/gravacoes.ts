@@ -85,6 +85,10 @@ assert.equal(await saldo(), s0);
 const mov = await um("SELECT count(*)::int n, sum(CASE WHEN operacao=2 THEN -quantidade ELSE quantidade END) q FROM movimentos_estoque WHERE encomenda_id=$1", id);
 assert.deepEqual([mov.n, Number(mov.q)], [2, 0]);
 assert.equal((await ler.obterPlanilha(id)).movimentos[0].valorCentavos, r1.valorCentavos);
+const antesDoAumento = (await ler.obterPlanilha(id)).resumo.direto;
+await c.query("UPDATE produtos SET indice_custo = indice_custo * 2 WHERE id = $1", [poli]);
+assert.equal((await ler.obterPlanilha(id)).resumo.direto, antesDoAumento); // mudar o preço não muda o passado
+await c.query("UPDATE produtos SET indice_custo = indice_custo / 2 WHERE id = $1", [poli]);
 assert.equal((await g.lancarConsumo({ id, produtoId: poli, tipo: 2, quantidade: s0 + 1 }, AUTOR)).ok, false);
 const metade = Number((s0 / 2 + 0.001).toFixed(3));
 const disputa = await Promise.all([1, 2, 3].map(() => g.lancarConsumo({ id, produtoId: poli, tipo: 2, quantidade: metade }, AUTOR)));

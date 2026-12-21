@@ -178,10 +178,14 @@ export async function listarEncomendas(p: {
 /** Lançamentos pelo número da encomenda, como o sistema antigo os guarda. */
 const consumosDaEncomenda = (numero: number) =>
   banco()
-    .select({ c: consumos, casas: unidades.casas, produtoNome: produtos.descricao, indiceCusto: produtos.indiceCusto })
+    .select({
+      c: consumos, casas: unidades.casas, produtoNome: produtos.descricao, indiceCusto: produtos.indiceCusto,
+      custoCentavos: movimentosEstoque.custoCentavos,
+    })
     .from(consumos)
     .innerJoin(unidades, eq(unidades.codigo, consumos.unidade))
     .leftJoin(produtos, eq(produtos.id, consumos.produtoId))
+    .leftJoin(movimentosEstoque, eq(movimentosEstoque.id, consumos.movimentoId))
     .where(eq(consumos.encomendaNumero, numero))
     .orderBy(asc(consumos.sequencia));
 
@@ -231,7 +235,7 @@ export async function obterPlanilha(id: number): Promise<PlanilhaCusto> {
     diasPrazo: e.diasPrazo, icmsPct: e.icmsPct,
     consumos: linhas.map((x) => ({
       operacao: x.c.operacao, unidade: x.c.unidade, casas: x.casas,
-      quantidadeBruta: bruto(x.c.quantidade, x.casas), indiceCusto: x.indiceCusto ?? 0,
+      quantidadeBruta: bruto(x.c.quantidade, x.casas), indiceCusto: x.indiceCusto ?? 0, custoCentavos: x.custoCentavos,
     })),
   });
   return {

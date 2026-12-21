@@ -303,7 +303,8 @@ export async function lancarConsumo(p: LancarConsumoParams, autor: string) {
     const r = calcularConsumo({
       estadoEncomenda: e.estado, operacao: p.tipo, quantidade: num(p.quantidade), unidade: prod.unidade, casas,
       saldoBruto: paraBruto(prod.saldoDisponivel, casas), indiceCusto: prod.indiceCusto,
-      fator: await fatorEm(tx, e.dataPedido ?? data),
+      // custo do dia do lançamento: fica guardado e não muda quando o preço do material mudar
+      fator: await fatorEm(tx, data),
     });
     if (!r.ok) throw new Recusa(r.erro);
 
@@ -322,6 +323,7 @@ export async function lancarConsumo(p: LancarConsumoParams, autor: string) {
       .values({
         ...item, data, operacao: p.tipo, documento: "RF", documentoNumero: requisicao, quantidade,
         encomendaNumero: e.id, encomendaId: e.id, valorCentavos: Math.abs(r.valorCentavos),
+        custoCentavos: Math.abs(r.valorCentavos),
       })
       .returning({ id: movimentosEstoque.id });
     await tx.insert(consumos).values({

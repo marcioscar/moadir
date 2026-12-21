@@ -9,6 +9,10 @@ const ULTIMO_ESTADO_ABERTO = 5;
 const creditaEncomenda = (operacao: number) =>
   operacao === 1 || operacao === 4 || operacao === 6;
 
+/** Custo da encomenda: positivo quando gasta, negativo quando devolve. */
+export const comSinal = (operacao: number, valor: number): number =>
+  creditaEncomenda(operacao) && valor !== 0 ? -valor : valor;
+
 /** Valor em centavos de um material ou hora-máquina; negativo quando é devolução. */
 export function valorDoConsumo(c: {
   operacao: number;
@@ -24,7 +28,7 @@ export function valorDoConsumo(c: {
     .vezes(c.quantidadeBruta)
     .dividirInteiro(10_000)
     .numero();
-  return creditaEncomenda(c.operacao) && valor !== 0 ? -valor : valor;
+  return comSinal(c.operacao, valor);
 }
 
 export type ResultadoConsumo =

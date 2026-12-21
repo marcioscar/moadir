@@ -1,6 +1,6 @@
 import { dec, type Decimal } from "./decimal.ts";
 import { FATOR_BASE } from "./precos.ts";
-import { valorDoConsumo } from "./estoque.ts";
+import { comSinal, valorDoConsumo } from "./estoque.ts";
 
 const INDIRETO_PCT = 11;
 /** Custo financeiro por dia de prazo, em centésimos de milésimo da venda (0,085%). */
@@ -27,6 +27,8 @@ export type EntradaPlanilha = {
     quantidadeBruta: number;
     /** 0 quando o produto não existe mais */
     indiceCusto: number;
+    /** custo guardado no dia do lançamento, sem sinal; sem ele vale o custo atual do cadastro */
+    custoCentavos?: number | null;
   }[];
 };
 
@@ -36,7 +38,11 @@ export function calcularPlanilha(e: EntradaPlanilha) {
   // quem aceita quantidade aproximada paga pelo que foi produzido
   const qtdBase = (e.aceitaAprox ? e.produzidaBruta : e.quantidadeBruta) || e.produzidaBruta;
 
-  const consumos = e.consumos.map((c) => valorDoConsumo({ ...c, fator: e.fator }));
+  const consumos = e.consumos.map((c) =>
+    c.custoCentavos == null
+      ? valorDoConsumo({ ...c, fator: e.fator })
+      : comSinal(c.operacao, c.custoCentavos),
+  );
   const direto = consumos.reduce((a, b) => a + b, 0);
   let kg = 0;
   e.consumos.forEach((c, i) => {
