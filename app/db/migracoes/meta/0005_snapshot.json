@@ -1,0 +1,2875 @@
+{
+  "id": "82c16d50-3a42-4c6e-8679-a7d0a9b6326d",
+  "prevId": "1c259f82-eede-43ee-be8a-dfff5b08e775",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.apontamentos_hora": {
+      "name": "apontamentos_hora",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "apontamentos_hora_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "encomenda_id": {
+          "name": "encomenda_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "produto_id": {
+          "name": "produto_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "inicio": {
+          "name": "inicio",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fim": {
+          "name": "fim",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "autor_inicio": {
+          "name": "autor_inicio",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "autor_fim": {
+          "name": "autor_fim",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "horas": {
+          "name": "horas",
+          "type": "numeric(9, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "consumo_id": {
+          "name": "consumo_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cancelado": {
+          "name": "cancelado",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        }
+      },
+      "indexes": {
+        "apontamentos_aberto_idx": {
+          "name": "apontamentos_aberto_idx",
+          "columns": [
+            {
+              "expression": "encomenda_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "produto_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"apontamentos_hora\".\"fim\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "apontamentos_inicio_idx": {
+          "name": "apontamentos_inicio_idx",
+          "columns": [
+            {
+              "expression": "inicio",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "apontamentos_hora_encomenda_id_encomendas_id_fk": {
+          "name": "apontamentos_hora_encomenda_id_encomendas_id_fk",
+          "tableFrom": "apontamentos_hora",
+          "tableTo": "encomendas",
+          "columnsFrom": [
+            "encomenda_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "apontamentos_hora_produto_id_produtos_id_fk": {
+          "name": "apontamentos_hora_produto_id_produtos_id_fk",
+          "tableFrom": "apontamentos_hora",
+          "tableTo": "produtos",
+          "columnsFrom": [
+            "produto_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "apontamentos_hora_consumo_id_consumos_id_fk": {
+          "name": "apontamentos_hora_consumo_id_consumos_id_fk",
+          "tableFrom": "apontamentos_hora",
+          "tableTo": "consumos",
+          "columnsFrom": [
+            "consumo_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.auditoria": {
+      "name": "auditoria",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "auditoria_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "quando": {
+          "name": "quando",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "autor": {
+          "name": "autor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "acao": {
+          "name": "acao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "chave": {
+          "name": "chave",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "antes": {
+          "name": "antes",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "depois": {
+          "name": "depois",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "auditoria_chave_idx": {
+          "name": "auditoria_chave_idx",
+          "columns": [
+            {
+              "expression": "acao",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "chave",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "auditoria_quando_idx": {
+          "name": "auditoria_quando_idx",
+          "columns": [
+            {
+              "expression": "quando",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.clientes": {
+      "name": "clientes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "endereco": {
+          "name": "endereco",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bairro": {
+          "name": "bairro",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cidade": {
+          "name": "cidade",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cep": {
+          "name": "cep",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "uf": {
+          "name": "uf",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cnpj": {
+          "name": "cnpj",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "inscricao": {
+          "name": "inscricao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "telefone1": {
+          "name": "telefone1",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "telefone2": {
+          "name": "telefone2",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nome_guerra": {
+          "name": "nome_guerra",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "legado1": {
+          "name": "legado1",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "legado2": {
+          "name": "legado2",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "clientes_nome_idx": {
+          "name": "clientes_nome_idx",
+          "columns": [
+            {
+              "expression": "nome",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.consumos": {
+      "name": "consumos",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "consumos_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "encomenda_numero": {
+          "name": "encomenda_numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "encomenda_id": {
+          "name": "encomenda_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sequencia": {
+          "name": "sequencia",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data": {
+          "name": "data",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "operacao": {
+          "name": "operacao",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "requisicao": {
+          "name": "requisicao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "item_tipo": {
+          "name": "item_tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "item_numero": {
+          "name": "item_numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "produto_id": {
+          "name": "produto_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "unidade": {
+          "name": "unidade",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "quantidade": {
+          "name": "quantidade",
+          "type": "numeric(15, 3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "movimento_id": {
+          "name": "movimento_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "consumos_numero_seq_idx": {
+          "name": "consumos_numero_seq_idx",
+          "columns": [
+            {
+              "expression": "encomenda_numero",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sequencia",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "consumos_encomenda_idx": {
+          "name": "consumos_encomenda_idx",
+          "columns": [
+            {
+              "expression": "encomenda_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "consumos_produto_idx": {
+          "name": "consumos_produto_idx",
+          "columns": [
+            {
+              "expression": "produto_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "consumos_encomenda_id_encomendas_id_fk": {
+          "name": "consumos_encomenda_id_encomendas_id_fk",
+          "tableFrom": "consumos",
+          "tableTo": "encomendas",
+          "columnsFrom": [
+            "encomenda_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "consumos_produto_id_produtos_id_fk": {
+          "name": "consumos_produto_id_produtos_id_fk",
+          "tableFrom": "consumos",
+          "tableTo": "produtos",
+          "columnsFrom": [
+            "produto_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "consumos_unidade_unidades_codigo_fk": {
+          "name": "consumos_unidade_unidades_codigo_fk",
+          "tableFrom": "consumos",
+          "tableTo": "unidades",
+          "columnsFrom": [
+            "unidade"
+          ],
+          "columnsTo": [
+            "codigo"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "consumos_movimento_id_movimentos_estoque_id_fk": {
+          "name": "consumos_movimento_id_movimentos_estoque_id_fk",
+          "tableFrom": "consumos",
+          "tableTo": "movimentos_estoque",
+          "columnsFrom": [
+            "movimento_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "consumos_operacao_valida": {
+          "name": "consumos_operacao_valida",
+          "value": "\"consumos\".\"operacao\" BETWEEN 1 AND 6"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.encomendas": {
+      "name": "encomendas",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "produto": {
+          "name": "produto",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unidade": {
+          "name": "unidade",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cliente_id": {
+          "name": "cliente_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data_pedido": {
+          "name": "data_pedido",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "quantidade": {
+          "name": "quantidade",
+          "type": "numeric(15, 3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aceita_aprox": {
+          "name": "aceita_aprox",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "embalagem": {
+          "name": "embalagem",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "custo_centavos": {
+          "name": "custo_centavos",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "venda_centavos": {
+          "name": "venda_centavos",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "orcado_centavos": {
+          "name": "orcado_centavos",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "local": {
+          "name": "local",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "peso": {
+          "name": "peso",
+          "type": "numeric(12, 1)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "origem": {
+          "name": "origem",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "classif_fiscal": {
+          "name": "classif_fiscal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tributa_ipi": {
+          "name": "tributa_ipi",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "saldo_disponivel": {
+          "name": "saldo_disponivel",
+          "type": "numeric(15, 3)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "saldo_reservado": {
+          "name": "saldo_reservado",
+          "type": "numeric(15, 3)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "comissao_pct": {
+          "name": "comissao_pct",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "dias_prazo": {
+          "name": "dias_prazo",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "icms_pct": {
+          "name": "icms_pct",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "estado": {
+          "name": "estado",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "legado": {
+          "name": "legado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "encomendas_cliente_idx": {
+          "name": "encomendas_cliente_idx",
+          "columns": [
+            {
+              "expression": "cliente_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "encomendas_estado_idx": {
+          "name": "encomendas_estado_idx",
+          "columns": [
+            {
+              "expression": "estado",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "encomendas_data_idx": {
+          "name": "encomendas_data_idx",
+          "columns": [
+            {
+              "expression": "data_pedido",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "encomendas_unidade_unidades_codigo_fk": {
+          "name": "encomendas_unidade_unidades_codigo_fk",
+          "tableFrom": "encomendas",
+          "tableTo": "unidades",
+          "columnsFrom": [
+            "unidade"
+          ],
+          "columnsTo": [
+            "codigo"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "encomendas_cliente_id_clientes_id_fk": {
+          "name": "encomendas_cliente_id_clientes_id_fk",
+          "tableFrom": "encomendas",
+          "tableTo": "clientes",
+          "columnsFrom": [
+            "cliente_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "encomendas_estado_valido": {
+          "name": "encomendas_estado_valido",
+          "value": "\"encomendas\".\"estado\" BETWEEN 0 AND 9"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.estoque_saldos_iniciais": {
+      "name": "estoque_saldos_iniciais",
+      "schema": "",
+      "columns": {
+        "item_tipo": {
+          "name": "item_tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "item_numero": {
+          "name": "item_numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "quantidade": {
+          "name": "quantidade",
+          "type": "numeric(15, 3)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "estoque_saldos_iniciais_item_tipo_item_numero_pk": {
+          "name": "estoque_saldos_iniciais_item_tipo_item_numero_pk",
+          "columns": [
+            "item_tipo",
+            "item_numero"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.extrusora_cargas": {
+      "name": "extrusora_cargas",
+      "schema": "",
+      "columns": {
+        "extrusora_id": {
+          "name": "extrusora_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "guia_numero": {
+          "name": "guia_numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data": {
+          "name": "data",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "quantidade_kg": {
+          "name": "quantidade_kg",
+          "type": "numeric(15, 3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "horas": {
+          "name": "horas",
+          "type": "numeric(10, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "terminada": {
+          "name": "terminada",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "extrusora_cargas_extrusora_id_extrusoras_id_fk": {
+          "name": "extrusora_cargas_extrusora_id_extrusoras_id_fk",
+          "tableFrom": "extrusora_cargas",
+          "tableTo": "extrusoras",
+          "columnsFrom": [
+            "extrusora_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "extrusora_cargas_extrusora_id_guia_numero_pk": {
+          "name": "extrusora_cargas_extrusora_id_guia_numero_pk",
+          "columns": [
+            "extrusora_id",
+            "guia_numero"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.extrusora_resinas": {
+      "name": "extrusora_resinas",
+      "schema": "",
+      "columns": {
+        "extrusora_id": {
+          "name": "extrusora_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "resina": {
+          "name": "resina",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "extrusora_resinas_extrusora_id_extrusoras_id_fk": {
+          "name": "extrusora_resinas_extrusora_id_extrusoras_id_fk",
+          "tableFrom": "extrusora_resinas",
+          "tableTo": "extrusoras",
+          "columnsFrom": [
+            "extrusora_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "extrusora_resinas_extrusora_id_resina_pk": {
+          "name": "extrusora_resinas_extrusora_id_resina_pk",
+          "columns": [
+            "extrusora_id",
+            "resina"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.extrusoras": {
+      "name": "extrusoras",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "largura_min": {
+          "name": "largura_min",
+          "type": "numeric(8, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "largura_max": {
+          "name": "largura_max",
+          "type": "numeric(8, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kg_por_hora": {
+          "name": "kg_por_hora",
+          "type": "numeric(8, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "refile_lateral": {
+          "name": "refile_lateral",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "refile_central": {
+          "name": "refile_central",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "corona": {
+          "name": "corona",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.fatores_semana": {
+      "name": "fatores_semana",
+      "schema": "",
+      "columns": {
+        "semana": {
+          "name": "semana",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "fator": {
+          "name": "fator",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "fatores_semana_formato": {
+          "name": "fatores_semana_formato",
+          "value": "\"fatores_semana\".\"semana\" ~ '^[0-9]{4}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.fornecedores": {
+      "name": "fornecedores",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cnpj": {
+          "name": "cnpj",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "inscricao": {
+          "name": "inscricao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "contato": {
+          "name": "contato",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "telefone": {
+          "name": "telefone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "endereco": {
+          "name": "endereco",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cidade": {
+          "name": "cidade",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "uf": {
+          "name": "uf",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cep": {
+          "name": "cep",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "observacao": {
+          "name": "observacao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ativo": {
+          "name": "ativo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "legado": {
+          "name": "legado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.grupos": {
+      "name": "grupos",
+      "schema": "",
+      "columns": {
+        "grupo": {
+          "name": "grupo",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "classe": {
+          "name": "classe",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "familia": {
+          "name": "familia",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "grupos_grupo_classe_familia_pk": {
+          "name": "grupos_grupo_classe_familia_pk",
+          "columns": [
+            "grupo",
+            "classe",
+            "familia"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.guia_itens": {
+      "name": "guia_itens",
+      "schema": "",
+      "columns": {
+        "guia_numero": {
+          "name": "guia_numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "papel": {
+          "name": "papel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "produto_numero": {
+          "name": "produto_numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "produto_id": {
+          "name": "produto_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "peso_gramas": {
+          "name": "peso_gramas",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "guia_itens_guia_numero_guias_numero_fk": {
+          "name": "guia_itens_guia_numero_guias_numero_fk",
+          "tableFrom": "guia_itens",
+          "tableTo": "guias",
+          "columnsFrom": [
+            "guia_numero"
+          ],
+          "columnsTo": [
+            "numero"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "guia_itens_produto_id_produtos_id_fk": {
+          "name": "guia_itens_produto_id_produtos_id_fk",
+          "tableFrom": "guia_itens",
+          "tableTo": "produtos",
+          "columnsFrom": [
+            "produto_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "guia_itens_guia_numero_papel_pk": {
+          "name": "guia_itens_guia_numero_papel_pk",
+          "columns": [
+            "guia_numero",
+            "papel"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "guia_itens_papel_valido": {
+          "name": "guia_itens_papel_valido",
+          "value": "\"guia_itens\".\"papel\" IN ('pigmento','polietileno','mistura')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.guias": {
+      "name": "guias",
+      "schema": "",
+      "columns": {
+        "numero": {
+          "name": "numero",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "encomenda_id": {
+          "name": "encomenda_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cliente_numero": {
+          "name": "cliente_numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cliente_id": {
+          "name": "cliente_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "data_pedido": {
+          "name": "data_pedido",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "data_entrega": {
+          "name": "data_entrega",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "quantidade_bruta": {
+          "name": "quantidade_bruta",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "largura_mm": {
+          "name": "largura_mm",
+          "type": "numeric(9, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "comprimento_mm": {
+          "name": "comprimento_mm",
+          "type": "numeric(9, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "espessura": {
+          "name": "espessura",
+          "type": "numeric(9, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "metros": {
+          "name": "metros",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "largura_extrusao_mm": {
+          "name": "largura_extrusao_mm",
+          "type": "numeric(9, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sanfona_tipo": {
+          "name": "sanfona_tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sanfona_mm": {
+          "name": "sanfona_mm",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cintados": {
+          "name": "cintados",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pacotes": {
+          "name": "pacotes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "solda": {
+          "name": "solda",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "impresso": {
+          "name": "impresso",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "vias": {
+          "name": "vias",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "refile": {
+          "name": "refile",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tratamento": {
+          "name": "tratamento",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "requisicao": {
+          "name": "requisicao",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "legado": {
+          "name": "legado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "guias_encomenda_idx": {
+          "name": "guias_encomenda_idx",
+          "columns": [
+            {
+              "expression": "encomenda_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "guias_encomenda_id_encomendas_id_fk": {
+          "name": "guias_encomenda_id_encomendas_id_fk",
+          "tableFrom": "guias",
+          "tableTo": "encomendas",
+          "columnsFrom": [
+            "encomenda_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "guias_cliente_id_clientes_id_fk": {
+          "name": "guias_cliente_id_clientes_id_fk",
+          "tableFrom": "guias",
+          "tableTo": "clientes",
+          "columnsFrom": [
+            "cliente_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.importacao_ocorrencias": {
+      "name": "importacao_ocorrencias",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "importacao_ocorrencias_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "importacao_id": {
+          "name": "importacao_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rejeitado": {
+          "name": "rejeitado",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tabela": {
+          "name": "tabela",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "motivo": {
+          "name": "motivo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "chave": {
+          "name": "chave",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valor": {
+          "name": "valor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "ocorrencias_motivo_idx": {
+          "name": "ocorrencias_motivo_idx",
+          "columns": [
+            {
+              "expression": "importacao_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tabela",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "motivo",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "importacao_ocorrencias_importacao_id_importacoes_id_fk": {
+          "name": "importacao_ocorrencias_importacao_id_importacoes_id_fk",
+          "tableFrom": "importacao_ocorrencias",
+          "tableTo": "importacoes",
+          "columnsFrom": [
+            "importacao_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.importacoes": {
+      "name": "importacoes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "importacoes_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "arquivo": {
+          "name": "arquivo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sha256": {
+          "name": "sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "extraido_em": {
+          "name": "extraido_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "importado_em": {
+          "name": "importado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "resumo": {
+          "name": "resumo",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.movimentos_estoque": {
+      "name": "movimentos_estoque",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "movimentos_estoque_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "data": {
+          "name": "data",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "operacao": {
+          "name": "operacao",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "documento": {
+          "name": "documento",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "documento_numero": {
+          "name": "documento_numero",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "item_tipo": {
+          "name": "item_tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "item_numero": {
+          "name": "item_numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "produto_id": {
+          "name": "produto_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "imediato_codigo": {
+          "name": "imediato_codigo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "acabado_id": {
+          "name": "acabado_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "quantidade": {
+          "name": "quantidade",
+          "type": "numeric(15, 3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "encomenda_numero": {
+          "name": "encomenda_numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "encomenda_id": {
+          "name": "encomenda_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "do_reservado": {
+          "name": "do_reservado",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "valor_centavos": {
+          "name": "valor_centavos",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "custo_centavos": {
+          "name": "custo_centavos",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ipi_centavos": {
+          "name": "ipi_centavos",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fornecedor_id": {
+          "name": "fornecedor_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "observacao": {
+          "name": "observacao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pedido_numero": {
+          "name": "pedido_numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "estorno_de": {
+          "name": "estorno_de",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "legado_dia": {
+          "name": "legado_dia",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "legado_operacao": {
+          "name": "legado_operacao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "legado_seq": {
+          "name": "legado_seq",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "movimentos_legado_idx": {
+          "name": "movimentos_legado_idx",
+          "columns": [
+            {
+              "expression": "legado_dia",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "legado_operacao",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "legado_seq",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "movimentos_estorno_idx": {
+          "name": "movimentos_estorno_idx",
+          "columns": [
+            {
+              "expression": "estorno_de",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "movimentos_pedido_idx": {
+          "name": "movimentos_pedido_idx",
+          "columns": [
+            {
+              "expression": "pedido_numero",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "movimentos_acabado_idx": {
+          "name": "movimentos_acabado_idx",
+          "columns": [
+            {
+              "expression": "acabado_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "movimentos_item_idx": {
+          "name": "movimentos_item_idx",
+          "columns": [
+            {
+              "expression": "item_tipo",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "item_numero",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "data",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "movimentos_data_idx": {
+          "name": "movimentos_data_idx",
+          "columns": [
+            {
+              "expression": "data",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "movimentos_encomenda_idx": {
+          "name": "movimentos_encomenda_idx",
+          "columns": [
+            {
+              "expression": "encomenda_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "movimentos_estoque_produto_id_produtos_id_fk": {
+          "name": "movimentos_estoque_produto_id_produtos_id_fk",
+          "tableFrom": "movimentos_estoque",
+          "tableTo": "produtos",
+          "columnsFrom": [
+            "produto_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "movimentos_estoque_imediato_codigo_produtos_imediatos_codigo_fk": {
+          "name": "movimentos_estoque_imediato_codigo_produtos_imediatos_codigo_fk",
+          "tableFrom": "movimentos_estoque",
+          "tableTo": "produtos_imediatos",
+          "columnsFrom": [
+            "imediato_codigo"
+          ],
+          "columnsTo": [
+            "codigo"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "movimentos_estoque_acabado_id_encomendas_id_fk": {
+          "name": "movimentos_estoque_acabado_id_encomendas_id_fk",
+          "tableFrom": "movimentos_estoque",
+          "tableTo": "encomendas",
+          "columnsFrom": [
+            "acabado_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "movimentos_estoque_encomenda_id_encomendas_id_fk": {
+          "name": "movimentos_estoque_encomenda_id_encomendas_id_fk",
+          "tableFrom": "movimentos_estoque",
+          "tableTo": "encomendas",
+          "columnsFrom": [
+            "encomenda_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "movimentos_estoque_fornecedor_id_fornecedores_id_fk": {
+          "name": "movimentos_estoque_fornecedor_id_fornecedores_id_fk",
+          "tableFrom": "movimentos_estoque",
+          "tableTo": "fornecedores",
+          "columnsFrom": [
+            "fornecedor_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "movimentos_estoque_pedido_numero_pedidos_compra_numero_fk": {
+          "name": "movimentos_estoque_pedido_numero_pedidos_compra_numero_fk",
+          "tableFrom": "movimentos_estoque",
+          "tableTo": "pedidos_compra",
+          "columnsFrom": [
+            "pedido_numero"
+          ],
+          "columnsTo": [
+            "numero"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "movimentos_estoque_estorno_de_movimentos_estoque_id_fk": {
+          "name": "movimentos_estoque_estorno_de_movimentos_estoque_id_fk",
+          "tableFrom": "movimentos_estoque",
+          "tableTo": "movimentos_estoque",
+          "columnsFrom": [
+            "estorno_de"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "movimentos_operacao_valida": {
+          "name": "movimentos_operacao_valida",
+          "value": "\"movimentos_estoque\".\"operacao\" BETWEEN 1 AND 6"
+        },
+        "movimentos_item_valido": {
+          "name": "movimentos_item_valido",
+          "value": "\"movimentos_estoque\".\"item_tipo\" IN ('P','U','E')"
+        },
+        "movimentos_vinculo_coerente": {
+          "name": "movimentos_vinculo_coerente",
+          "value": "(\"movimentos_estoque\".\"produto_id\" IS NULL OR \"movimentos_estoque\".\"item_tipo\" = 'P') AND (\"movimentos_estoque\".\"imediato_codigo\" IS NULL OR \"movimentos_estoque\".\"item_tipo\" = 'U') AND (\"movimentos_estoque\".\"acabado_id\" IS NULL OR \"movimentos_estoque\".\"item_tipo\" = 'E')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.parametros": {
+      "name": "parametros",
+      "schema": "",
+      "columns": {
+        "chave": {
+          "name": "chave",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "valor": {
+          "name": "valor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.pedido_compra_itens": {
+      "name": "pedido_compra_itens",
+      "schema": "",
+      "columns": {
+        "pedido_numero": {
+          "name": "pedido_numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "produto_numero": {
+          "name": "produto_numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "produto_id": {
+          "name": "produto_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fornecedor_id": {
+          "name": "fornecedor_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "quantidade": {
+          "name": "quantidade",
+          "type": "numeric(15, 3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valor_unitario": {
+          "name": "valor_unitario",
+          "type": "numeric(14, 4)",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "pedido_compra_itens_pedido_numero_pedidos_compra_numero_fk": {
+          "name": "pedido_compra_itens_pedido_numero_pedidos_compra_numero_fk",
+          "tableFrom": "pedido_compra_itens",
+          "tableTo": "pedidos_compra",
+          "columnsFrom": [
+            "pedido_numero"
+          ],
+          "columnsTo": [
+            "numero"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pedido_compra_itens_produto_id_produtos_id_fk": {
+          "name": "pedido_compra_itens_produto_id_produtos_id_fk",
+          "tableFrom": "pedido_compra_itens",
+          "tableTo": "produtos",
+          "columnsFrom": [
+            "produto_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pedido_compra_itens_fornecedor_id_fornecedores_id_fk": {
+          "name": "pedido_compra_itens_fornecedor_id_fornecedores_id_fk",
+          "tableFrom": "pedido_compra_itens",
+          "tableTo": "fornecedores",
+          "columnsFrom": [
+            "fornecedor_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "pedido_compra_itens_pedido_numero_produto_numero_pk": {
+          "name": "pedido_compra_itens_pedido_numero_produto_numero_pk",
+          "columns": [
+            "pedido_numero",
+            "produto_numero"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.pedidos_compra": {
+      "name": "pedidos_compra",
+      "schema": "",
+      "columns": {
+        "numero": {
+          "name": "numero",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "data_pedido": {
+          "name": "data_pedido",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "data_entrega": {
+          "name": "data_entrega",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fornecedor_id": {
+          "name": "fornecedor_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "observacao": {
+          "name": "observacao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "encerrado": {
+          "name": "encerrado",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "pedidos_compra_fornecedor_id_fornecedores_id_fk": {
+          "name": "pedidos_compra_fornecedor_id_fornecedores_id_fk",
+          "tableFrom": "pedidos_compra",
+          "tableTo": "fornecedores",
+          "columnsFrom": [
+            "fornecedor_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.prejuizos_historico": {
+      "name": "prejuizos_historico",
+      "schema": "",
+      "columns": {
+        "semana": {
+          "name": "semana",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "registro": {
+          "name": "registro",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data": {
+          "name": "data",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "encomenda_numero": {
+          "name": "encomenda_numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cliente_numero": {
+          "name": "cliente_numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cliente_id": {
+          "name": "cliente_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "descricao": {
+          "name": "descricao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "valor_centavos": {
+          "name": "valor_centavos",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "prejuizos_data_idx": {
+          "name": "prejuizos_data_idx",
+          "columns": [
+            {
+              "expression": "data",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "prejuizos_historico_semana_prejuizos_semana_semana_fk": {
+          "name": "prejuizos_historico_semana_prejuizos_semana_semana_fk",
+          "tableFrom": "prejuizos_historico",
+          "tableTo": "prejuizos_semana",
+          "columnsFrom": [
+            "semana"
+          ],
+          "columnsTo": [
+            "semana"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "prejuizos_historico_cliente_id_clientes_id_fk": {
+          "name": "prejuizos_historico_cliente_id_clientes_id_fk",
+          "tableFrom": "prejuizos_historico",
+          "tableTo": "clientes",
+          "columnsFrom": [
+            "cliente_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "prejuizos_historico_semana_registro_pk": {
+          "name": "prejuizos_historico_semana_registro_pk",
+          "columns": [
+            "semana",
+            "registro"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.prejuizos_semana": {
+      "name": "prejuizos_semana",
+      "schema": "",
+      "columns": {
+        "semana": {
+          "name": "semana",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "guias": {
+          "name": "guias",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "total_centavos": {
+          "name": "total_centavos",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.produto_fornecedores": {
+      "name": "produto_fornecedores",
+      "schema": "",
+      "columns": {
+        "produto_id": {
+          "name": "produto_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fornecedor_id": {
+          "name": "fornecedor_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ultima_compra": {
+          "name": "ultima_compra",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "produto_fornecedores_produto_id_produtos_id_fk": {
+          "name": "produto_fornecedores_produto_id_produtos_id_fk",
+          "tableFrom": "produto_fornecedores",
+          "tableTo": "produtos",
+          "columnsFrom": [
+            "produto_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "produto_fornecedores_fornecedor_id_fornecedores_id_fk": {
+          "name": "produto_fornecedores_fornecedor_id_fornecedores_id_fk",
+          "tableFrom": "produto_fornecedores",
+          "tableTo": "fornecedores",
+          "columnsFrom": [
+            "fornecedor_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "produto_fornecedores_produto_id_fornecedor_id_pk": {
+          "name": "produto_fornecedores_produto_id_fornecedor_id_pk",
+          "columns": [
+            "produto_id",
+            "fornecedor_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.produtos": {
+      "name": "produtos",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "descricao": {
+          "name": "descricao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unidade": {
+          "name": "unidade",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "grupo": {
+          "name": "grupo",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "classe": {
+          "name": "classe",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "familia": {
+          "name": "familia",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ponto_minimo": {
+          "name": "ponto_minimo",
+          "type": "numeric(15, 3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ponto_pedido": {
+          "name": "ponto_pedido",
+          "type": "numeric(15, 3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ponto_maximo": {
+          "name": "ponto_maximo",
+          "type": "numeric(15, 3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "embalagem": {
+          "name": "embalagem",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "indice_custo": {
+          "name": "indice_custo",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "indice_venda": {
+          "name": "indice_venda",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "faixa_desconto": {
+          "name": "faixa_desconto",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "local": {
+          "name": "local",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "peso": {
+          "name": "peso",
+          "type": "numeric(12, 1)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "origem": {
+          "name": "origem",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "classif_fiscal": {
+          "name": "classif_fiscal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tributa_ipi": {
+          "name": "tributa_ipi",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "saldo_disponivel": {
+          "name": "saldo_disponivel",
+          "type": "numeric(15, 3)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "saldo_reservado": {
+          "name": "saldo_reservado",
+          "type": "numeric(15, 3)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "ultimo_fornecedor_id": {
+          "name": "ultimo_fornecedor_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "legado": {
+          "name": "legado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "produtos_unidade_unidades_codigo_fk": {
+          "name": "produtos_unidade_unidades_codigo_fk",
+          "tableFrom": "produtos",
+          "tableTo": "unidades",
+          "columnsFrom": [
+            "unidade"
+          ],
+          "columnsTo": [
+            "codigo"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "produtos_ultimo_fornecedor_id_fornecedores_id_fk": {
+          "name": "produtos_ultimo_fornecedor_id_fornecedores_id_fk",
+          "tableFrom": "produtos",
+          "tableTo": "fornecedores",
+          "columnsFrom": [
+            "ultimo_fornecedor_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.produtos_imediatos": {
+      "name": "produtos_imediatos",
+      "schema": "",
+      "columns": {
+        "codigo": {
+          "name": "codigo",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "descricao": {
+          "name": "descricao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unidade": {
+          "name": "unidade",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "referencia": {
+          "name": "referencia",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "data_cadastro": {
+          "name": "data_cadastro",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "embalagem": {
+          "name": "embalagem",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "custo_centavos": {
+          "name": "custo_centavos",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "venda_centavos": {
+          "name": "venda_centavos",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "local": {
+          "name": "local",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "saldo_disponivel": {
+          "name": "saldo_disponivel",
+          "type": "numeric(15, 3)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "saldo_reservado": {
+          "name": "saldo_reservado",
+          "type": "numeric(15, 3)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "legado": {
+          "name": "legado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "produtos_imediatos_unidade_unidades_codigo_fk": {
+          "name": "produtos_imediatos_unidade_unidades_codigo_fk",
+          "tableFrom": "produtos_imediatos",
+          "tableTo": "unidades",
+          "columnsFrom": [
+            "unidade"
+          ],
+          "columnsTo": [
+            "codigo"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.unidades": {
+      "name": "unidades",
+      "schema": "",
+      "columns": {
+        "codigo": {
+          "name": "codigo",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "casas": {
+          "name": "casas",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.usuarios": {
+      "name": "usuarios",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "password_hash": {
+          "name": "password_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "salt": {
+          "name": "salt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "trocar_senha": {
+          "name": "trocar_senha",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "usuarios_email_idx": {
+          "name": "usuarios_email_idx",
+          "columns": [
+            {
+              "expression": "lower(\"email\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "usuarios_role_valido": {
+          "name": "usuarios_role_valido",
+          "value": "\"usuarios\".\"role\" IN ('admin','gerente','operador')"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

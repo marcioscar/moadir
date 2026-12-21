@@ -34,3 +34,5 @@ export function fmtDuracao(horas: number) {
   const min = Math.round(horas * 60);
   return `${Math.floor(min / 60)}h${String(min % 60).padStart(2, "0")}`;
 }
+
+export const fmtQtd = (v: number, casas = 3) => v.toLocaleString("pt-BR", { maximumFractionDigits: casas });

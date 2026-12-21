@@ -16,6 +16,10 @@ import {
   ClockIcon,
   ShoppingCartIcon,
   ContactIcon,
+  BoxesIcon,
+  LayersIcon,
+  ListChecksIcon,
+  ArrowLeftRightIcon,
   WarehouseIcon,
   CalculatorIcon,
 } from "lucide-react";
@@ -46,17 +50,28 @@ const GRUPOS = [
   },
   {
     label: "Produção",
-    prefixos: ["/fila", "/atualizacao", "/encomendas", "/consumo", "/horas", "/entregas", "/entrada-estoque", "/orcamento"],
+    prefixos: ["/fila", "/atualizacao", "/encomendas", "/consumo", "/extrusoras", "/horas", "/entregas", "/entrada-estoque", "/orcamento"],
     minRole: "operador" as Role,
     itens: [
       { label: "Nova Encomenda", path: "/encomendas/nova", icon: ClipboardList },
       { label: "Fila de Produção", path: "/fila", icon: FactoryIcon },
       { label: "Atualizar Estágio", path: "/atualizacao", icon: Settings2 },
       { label: "Lançar Consumo", path: "/consumo", icon: PackagePlus },
+      { label: "Extrusoras", path: "/extrusoras", icon: LayersIcon },
       { label: "Horas de Máquina", path: "/horas", icon: ClockIcon },
       { label: "Produção e Entrega", path: "/entregas", icon: TruckIcon },
       { label: "Entrada de Estoque", path: "/entrada-estoque", icon: WarehouseIcon },
       { label: "Orçamento", path: "/orcamento", icon: CalculatorIcon },
+    ],
+  },
+  {
+    label: "Estoque",
+    prefixos: ["/estoque"],
+    minRole: "gerente" as Role,
+    itens: [
+      { label: "Posição", path: "/estoque", icon: BoxesIcon },
+      { label: "Contagem", path: "/estoque/contagem", icon: ListChecksIcon },
+      { label: "Movimento do Dia", path: "/estoque/movimento", icon: ArrowLeftRightIcon },
     ],
   },
   {

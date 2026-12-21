@@ -40,7 +40,7 @@ export default function AppLayout() {
           <div className="h-5 w-px bg-border" />
           <AppMenubar user={user} />
           <div className="flex-1" />
-          <span className="text-sm font-medium text-muted-foreground">{title}</span>
+          <span className="hidden text-sm font-medium text-muted-foreground lg:block">{title}</span>
           <UserMenu user={user} />
         </div>
       </header>

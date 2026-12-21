@@ -1,0 +1,1 @@
+ALTER TABLE "movimentos_estoque" ADD COLUMN "observacao" text;

@@ -277,6 +277,8 @@ export const movimentosEstoque = pgTable(
     custoCentavos: centavos("custo_centavos"),
     ipiCentavos: centavos("ipi_centavos"),
     fornecedorId: integer("fornecedor_id").references(() => fornecedores.id),
+    /** motivo da perda ou do ajuste */
+    observacao: text("observacao"),
     /** pedido de compra que esta entrada atende */
     pedidoNumero: integer("pedido_numero").references((): AnyPgColumn => pedidosCompra.numero),
     /** movimento que este desfaz; cada um só pode ser desfeito uma vez */

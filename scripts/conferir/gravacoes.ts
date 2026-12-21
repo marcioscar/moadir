@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import * as ler from "../../app/db/consultas.server.ts";
 import { alterarCliente, criarCliente } from "../../app/db/clientes.server.ts";
 import * as compras from "../../app/db/compras.server.ts";
+import * as est from "../../app/db/estoque.server.ts";
+import * as ext from "../../app/db/extrusoras.server.ts";
 import * as forn from "../../app/db/fornecedores.server.ts";
 import * as horas from "../../app/db/horas.server.ts";
 import * as g from "../../app/db/gravacoes.server.ts";
@@ -288,8 +290,60 @@ assert.equal((await horas.registrarLeitura(eh, 9, AUTOR)).ok, false);
 assert.equal((await horas.registrarLeitura(99_999_999, 1, AUTOR)).ok, false);
 passo("horas: início, fim, leitura repetida, esquecida e cancelada");
 
+// perda, contagem e cartão
+const p0 = await saldo();
+const perda = { produtoId: poli, quantidade: 1.5, data: dia, motivo: "molhou" };
+assert.ok((await est.registrarPerda(perda, AUTOR)).ok);
+for (const troca of [{ motivo: " " }, { quantidade: 0 }, { quantidade: p0 + 1 }, { data: "2999-01-01" }, { produtoId: 0 }])
+  assert.equal((await est.registrarPerda({ ...perda, ...troca }, AUTOR)).ok, false);
+const p1 = Number((p0 - 1.5).toFixed(3));
+assert.equal(await saldo(), p1);
+const conta = (contado: number, saldoVisto: number) => est.registrarContagem([{ produtoId: poli, contado, saldoVisto }], "", AUTOR);
+const duas = await Promise.all([conta(p1 + 10, p1), conta(p1 + 20, p1)]); // a segunda viu um saldo que já mudou
+assert.deepEqual([duas.filter((x) => x.ajustados === 1).length, duas.filter((x) => x.mudaram?.length === 1).length], [1, 1]);
+const p2 = await saldo();
+assert.equal((await conta(p2, p2)).iguais, 1);
+assert.ok((await conta(0, p2)).ok);
+assert.equal(await saldo(), 0);
+for (const ruim of [-1, Number.NaN]) assert.equal((await conta(ruim, 0)).ok, false);
+const cartao = (await est.cartaoDoProduto(poli, dia))!;
+assert.deepEqual(cartao.movimentos.slice(0, 3).map((m) => [m.nome, m.saldo]), [["Ajuste a menos", 0], ["Ajuste a mais", p2], ["Perda", p1]]);
+for (const m of cartao.movimentos.slice(0, 3)) assert.ok((await g.estornarMovimento(m.id, AUTOR)).ok);
+assert.equal(await saldo(), p0);
+const consumoDaFabrica = await um("SELECT id FROM movimentos_estoque WHERE encomenda_id=$1 AND produto_id=$2 AND legado_dia IS NULL LIMIT 1", id, poli);
+assert.equal((await g.estornarMovimento(Number(consumoDaFabrica.id), AUTOR)).ok, false);
+assert.ok((await est.movimentoDoDia(dia)).totais.some((t) => t.nome === "Perda"));
+passo("estoque: perda, contagem, duas contagens juntas, cartão e desfazer");
+
+// extrusoras
+const nova_ = { id: 77, larguraMin: 0, larguraMax: 500, kgPorHora: 40, refileLateral: true, refileCentral: true, corona: true, resinas: ["PEBD"] };
+await c.query("DELETE FROM extrusora_cargas WHERE extrusora_id=77; DELETE FROM extrusora_resinas WHERE extrusora_id=77; DELETE FROM extrusoras WHERE id=77");
+assert.ok((await ext.salvarExtrusora(nova_, true, AUTOR)).ok);
+assert.equal((await ext.salvarExtrusora(nova_, true, AUTOR)).ok, false);
+assert.ok((await ext.salvarExtrusora({ ...nova_, kgPorHora: 50 }, false, AUTOR)).ok);
+for (const troca of [{ resinas: [] }, { kgPorHora: 0 }, { larguraMin: 600 }, { id: 0 }])
+  assert.equal((await ext.salvarExtrusora({ ...nova_, ...troca }, false, AUTOR)).ok, false);
+await g.atualizarEstadoEncomenda(id, 2, AUTOR);
+const servico = { guia: id, extrusoraId: 77, kg: 100, data: dia };
+assert.ok((await ext.telaDeExtrusoras()).semMaquina.some((x) => x.id === id && x.kg > 0));
+const cargas = await Promise.all([1, 2].map(() => ext.darCarga(servico, AUTOR)));
+assert.equal(cargas.filter((x) => x.ok).length, 1);
+const fila = async () => (await ext.telaDeExtrusoras()).maquinas.find((m) => m.id === 77)!.carga;
+assert.equal(await fila(), 2);
+await g.atualizarEstadoEncomenda(id, 3, AUTOR); // passou da extrusão: sai sozinha
+assert.equal(await fila(), 0);
+await g.atualizarEstadoEncomenda(id, 2, AUTOR);
+assert.ok((await ext.tirarCarga(77, id, AUTOR)).ok);
+assert.ok((await ext.darCarga({ ...servico, kg: 25 }, AUTOR)).ok);
+assert.equal(await fila(), 0.5);
+assert.ok((await ext.darBaixa(77, id, AUTOR)).ok);
+assert.equal((await ext.darBaixa(77, id, AUTOR)).ok, false);
+assert.equal(await fila(), 0);
+assert.equal((await ext.relatorioDasExtrusoras(dia, dia)).totais.find((t) => t.extrusoraId === 77)!.kgFeitos, 25);
+passo("extrusoras: cadastro, fila, baixa e saída automática");
+
 const a = await um("SELECT count(*)::int n, count(DISTINCT acao)::int acoes FROM auditoria WHERE autor=$1", AUTOR);
-assert.equal(a.acoes, 21);
+assert.equal(a.acoes, 28);
 passo(`auditoria: ${a.n} registros, só do que foi gravado`);
 await c.end();
 process.exit(0);

@@ -179,3 +179,25 @@ test("documento: CPF, CNPJ e o CNPJ com letras", async () => {
     assert.equal(documentoValido(limparDocumento(ruim)), false, ruim);
   assert.equal(formatarDocumento("12ABC34501DE35"), "12.ABC.345/01DE-35");
 });
+
+test("extrusora: a menos carregada entre as que servem", async () => {
+  const { horasDaCarga, resinaDoProduto, sugerirExtrusora } = await import("./extrusora.ts");
+  const m = (id: number, larguraMin: number | null, larguraMax: number, resinas: string[], carga: number, corona = true) => ({
+    id, larguraMin, larguraMax, kgPorHora: 30, refileLateral: true, refileCentral: false, corona, resinas, carga,
+  });
+  const maquinas = [m(1, 33, 66, ["PP"], 0), m(10, null, 125, ["PEBD"], 40), m(12, 60, 100, ["PEBD"], 8, false), m(14, 33, 65, ["PEBD"], 20)];
+  const s = { larguraCm: 62, resina: "PEBD", refile: "", tratamento: "" };
+  assert.equal(sugerirExtrusora(maquinas, s), 12);
+  assert.equal(sugerirExtrusora(maquinas, { ...s, tratamento: "F" }), 14);
+  assert.equal(sugerirExtrusora(maquinas, { ...s, larguraCm: 20 }), 10);
+  assert.equal(sugerirExtrusora(maquinas, { ...s, refile: "C" }), null);
+  assert.equal(sugerirExtrusora(maquinas, { ...s, resina: "PEAD" }), null);
+  assert.deepEqual([resinaDoProduto("SLBNI4+4 22X36"), resinaDoProduto("BTAN 1X1"), resinaDoProduto("OUTRO")], ["PEBD", "PEAD", null]);
+  assert.equal(horasDaCarga(395, 25), 15.8);
+});
+
+test("cartão de estoque: saldo volta do atual até o início", async () => {
+  const { comSaldo } = await import("./movimento.ts");
+  const movs = [[1, 100.5], [2, 20.1], [4, 0.1], [6, 5], [5, 7], [3, 10]].map(([operacao, quantidade]) => ({ operacao, quantidade }));
+  assert.deepEqual(comSaldo(movs, 65.5, 3).map((m) => m.saldo), [100.5, 80.4, 80.5, 75.5, 75.5, 65.5]);
+});

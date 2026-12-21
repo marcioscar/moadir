@@ -11,6 +11,7 @@ import {
   ENTRADA, ENTREGUE_PARTE, ESTORNO_ENTRADA, ESTORNO_SAIDA, estadoAposEntrega, estadoAposEstorno,
   estadoAposProducao, ipiCentavos, PRODUZIDA, SAIDA, valorDaQuantidade,
 } from "../regras/entrega.ts";
+import { PERDA } from "../regras/movimento.ts";
 import { calcularConsumo } from "../regras/estoque.ts";
 import { UNIDADE_HORA } from "../regras/horas.ts";
 import { calcularGuia, type PesosGuia } from "../regras/guia.ts";
@@ -405,9 +406,11 @@ export async function estornarMovimento(movimentoId: number, autor: string) {
     const [achado] = await porId();
     if (!achado) throw new Recusa("lancamento nao encontrado");
     if (achado.legadoDia !== null) throw new Recusa("lancamento do sistema antigo nao pode ser desfeito");
-    const entradaDeMaterial = achado.itemTipo === "P" && achado.operacao === ENTRADA && achado.encomendaNumero === null;
+    // entrada, perda e ajuste; o consumo da fábrica se corrige com devolução
+    const deMaterial =
+      achado.itemTipo === "P" && [ENTRADA, SAIDA, PERDA].includes(achado.operacao) && achado.encomendaNumero === null;
     const daEncomenda = achado.itemTipo === "E" && (achado.operacao === ENTRADA || achado.operacao === SAIDA);
-    if (!entradaDeMaterial && !daEncomenda) throw new Recusa("este lancamento nao pode ser desfeito aqui");
+    if (!deMaterial && !daEncomenda) throw new Recusa("este lancamento nao pode ser desfeito aqui");
 
     // trava o item antes de conferir: dois cliques não desfazem duas vezes
     const e = daEncomenda ? await travarEncomenda(tx, achado.itemNumero) : null;
