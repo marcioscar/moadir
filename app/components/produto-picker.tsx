@@ -40,9 +40,12 @@ export function ProdutoPicker({
     setCodeInput(produtoId > 0 ? String(produtoId) : "");
   }, [produtoId]);
 
-  // Trata a resposta da busca por código
+  // Trata a resposta da busca por código. Depois de gravar, o React Router refaz a
+  // busca sozinho: sem esta marca, o produto já limpo voltaria para o formulário.
+  const esperandoBusca = React.useRef(false);
   React.useEffect(() => {
-    if (!lookupFetcher.data) return;
+    if (!lookupFetcher.data || !esperandoBusca.current) return;
+    esperandoBusca.current = false;
     const d = lookupFetcher.data;
     if ("erro" in d || !d.descricao) {
       onChange(0, "");
@@ -54,6 +57,7 @@ export function ProdutoPicker({
   function triggerLookup() {
     const id = Number(codeInput);
     if (id > 0 && id !== produtoId) {
+      esperandoBusca.current = true;
       lookupFetcher.load(`/api/produto?id=${id}`);
     } else if (!id) {
       onChange(0, "");

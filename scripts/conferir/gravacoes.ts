@@ -94,6 +94,54 @@ await g.atualizarEstadoEncomenda(id, 8, AUTOR);
 assert.equal((await g.lancarConsumo({ id, produtoId: poli, tipo: 4, quantidade: 1 }, AUTOR)).ok, false);
 passo("consumo: saldo, movimento de estoque, disputa pelo mesmo saldo e encomenda fechada");
 
+// produção, entrega e entrada
+const dia = d.dataPedido;
+const ent = (await g.criarEncomenda({ ...base, pr2: "MIL", pr5: 10, pr11: 100, pr16: "A", pr17: "S" }, AUTOR)).id!;
+const estado = async () => { const x = (await ler.buscarEntrega(ent))!; return [x.encomenda.estado, x.produzida, x.entregue, x.emEstoque]; };
+const saida = { id: ent, data: dia, documento: "", faltaProduzir: false };
+assert.equal((await g.registrarEntrega({ ...saida, quantidade: 1 }, AUTOR)).ok, false);
+assert.ok((await g.registrarProducao({ id: ent, quantidade: 4, data: dia, concluida: false }, AUTOR)).ok);
+assert.deepEqual(await estado(), [0, 4, 0, 4]);
+assert.ok((await g.registrarProducao({ id: ent, quantidade: 5.5, data: dia, concluida: true }, AUTOR)).ok);
+assert.deepEqual(await estado(), [6, 9.5, 0, 9.5]);
+assert.equal((await g.registrarEntrega({ ...saida, quantidade: 9.501 }, AUTOR)).ok, false);
+assert.equal((await g.registrarEntrega({ ...saida, quantidade: 1, data: "2999-01-01" }, AUTOR)).ok, false);
+assert.ok((await g.registrarEntrega({ ...saida, quantidade: 9.5, faltaProduzir: true }, AUTOR)).ok);
+assert.deepEqual(await estado(), [7, 9.5, 9.5, 0]);
+assert.ok((await g.registrarProducao({ id: ent, quantidade: 1, data: dia, concluida: true }, AUTOR)).ok);
+const saidas = await Promise.all([1, 2, 3].map(() => g.registrarEntrega({ ...saida, quantidade: 1 }, AUTOR)));
+assert.equal(saidas.filter((x) => x.ok).length, 1);
+assert.deepEqual(await estado(), [8, 10.5, 10.5, 0]);
+assert.equal((await g.registrarProducao({ id: ent, quantidade: 1, data: dia, concluida: true }, AUTOR)).ok, false);
+const movs = (await ler.buscarEntrega(ent))!.movimentos;
+const m95 = await um("SELECT * FROM movimentos_estoque WHERE id=$1", movs.find((m) => m.operacao === 2)!.id);
+assert.deepEqual([Number(m95.valor_centavos), Number(m95.ipi_centavos), m95.documento], [95000, 14250, "RE"]);
+// desfaz tudo, da última saída à primeira produção; dois cliques contam um
+assert.equal((await g.estornarMovimento(movs.find((m) => m.operacao === 1)!.id, AUTOR)).ok, false);
+const s2 = movs.filter((m) => m.operacao === 2);
+const cliques = await Promise.all([1, 2].map(() => g.estornarMovimento(s2[1].id, AUTOR)));
+assert.equal(cliques.filter((x) => x.ok).length, 1);
+assert.deepEqual(await estado(), [7, 10.5, 9.5, 1]);
+assert.ok((await g.estornarMovimento(s2[0].id, AUTOR)).ok);
+assert.deepEqual(await estado(), [6, 10.5, 0, 10.5]);
+for (const m of movs.filter((x) => x.operacao === 1)) assert.ok((await g.estornarMovimento(m.id, AUTOR)).ok);
+assert.deepEqual(await estado(), [5, 0, 0, 0]);
+assert.ok((await ler.buscarEntrega(ent))!.movimentos.every((m) => !m.podeDesfazer));
+const antigo = await um("SELECT id FROM movimentos_estoque WHERE legado_dia IS NOT NULL AND item_tipo='E' LIMIT 1");
+assert.equal((await g.estornarMovimento(Number(antigo.id), AUTOR)).ok, false);
+
+const e0 = await saldo();
+const nota = { produtoId: poli, fornecedorId: 1, documento: "NF", numero: "TESTE1", quantidade: 100.5, valor: 1234.56, data: dia };
+assert.ok((await g.registrarEntrada(nota, AUTOR)).ok);
+assert.equal(await saldo(), Number((e0 + 100.5).toFixed(3)));
+const topo = (await ler.telaDeEntrada()).entradas.find((x) => x.numero === "TESTE1" && x.podeDesfazer)!;
+assert.deepEqual([topo.quantidade, topo.valorCentavos, topo.produtoId], [100.5, 123456, poli]);
+for (const troca of [{ fornecedorId: 0 }, { numero: "" }, { quantidade: 0 }, { produtoId: 0 }, { valor: -1 }, { documento: "XX" }])
+  assert.equal((await g.registrarEntrada({ ...nota, ...troca }, AUTOR)).ok, false);
+assert.ok((await g.estornarMovimento(topo.id, AUTOR)).ok);
+assert.equal(await saldo(), e0);
+passo("produção, entrega em partes, entrada de material e desfazer");
+
 // produto e fator
 const cod = Number((await um("SELECT max(id)+1 n FROM produtos")).n);
 const prod = { descricao: "Produto de teste", unidade: "kg", custo: 12.34, venda: 20, local: "b-1-02", peso: 1.25, origem: "0", classifFiscal: "x", tributadoIpi: "S" };
@@ -115,7 +163,7 @@ assert.equal((await g.definirFator("35A1", 1, AUTOR)).ok, false);
 passo("produto e fator da semana");
 
 const a = await um("SELECT count(*)::int n, count(DISTINCT acao)::int acoes FROM auditoria WHERE autor=$1", AUTOR);
-assert.equal(a.acoes, 8);
+assert.equal(a.acoes, 12);
 passo(`auditoria: ${a.n} registros, só do que foi gravado`);
 await c.end();
 process.exit(0);

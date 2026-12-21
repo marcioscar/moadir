@@ -15,6 +15,13 @@
       "when": 1797859193800,
       "tag": "0001_auditoria_e_medidas",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797860080383,
+      "tag": "0002_estorno_de_movimento",
+      "breakpoints": true
     }
   ]
 }

@@ -12,6 +12,8 @@ import {
   TrendingUpIcon,
   ClipboardList,
   PackagePlus,
+  TruckIcon,
+  WarehouseIcon,
   CalculatorIcon,
 } from "lucide-react";
 import {
@@ -39,13 +41,15 @@ const GRUPOS = [
   },
   {
     label: "Produção",
-    prefixos: ["/fila", "/atualizacao", "/encomendas", "/consumo", "/orcamento"],
+    prefixos: ["/fila", "/atualizacao", "/encomendas", "/consumo", "/entregas", "/entrada-estoque", "/orcamento"],
     minRole: "operador" as Role,
     itens: [
       { label: "Nova Encomenda", path: "/encomendas/nova", icon: ClipboardList },
       { label: "Fila de Produção", path: "/fila", icon: FactoryIcon },
       { label: "Atualizar Estágio", path: "/atualizacao", icon: Settings2 },
       { label: "Lançar Consumo", path: "/consumo", icon: PackagePlus },
+      { label: "Produção e Entrega", path: "/entregas", icon: TruckIcon },
+      { label: "Entrada de Estoque", path: "/entrada-estoque", icon: WarehouseIcon },
       { label: "Orçamento", path: "/orcamento", icon: CalculatorIcon },
     ],
   },

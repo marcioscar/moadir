@@ -126,3 +126,20 @@ test("orçamento", () => {
   });
   assert.equal(calcularItemOrcamento({ ...item, codigo: "XZ" }, indice, 12000), null);
 });
+
+test("entrega: IPI, valor e estágios", async () => {
+  const e = await import("./entrega.ts");
+  // casos reais do histórico: letra A = 15%, D = 12%, com corte de centavo
+  assert.equal(e.ipiCentavos(1362797, "A", true), 204419);
+  assert.equal(e.ipiCentavos(10300500, "D", true), 1236060);
+  assert.equal(e.ipiCentavos(1362797, "A", false), 0);
+  assert.equal(e.ipiCentavos(1000, null, true), 0);
+  assert.equal(e.valorDaQuantidade(236680, 5600, 3), 1325408);
+  assert.equal(e.valorDaQuantidade(57502, 23700, 3), 1362797);
+  assert.deepEqual([e.estadoAposProducao(3, true), e.estadoAposProducao(3, false), e.estadoAposProducao(7, true)], [6, 3, 7]);
+  assert.deepEqual([e.estadoAposEntrega(0, false), e.estadoAposEntrega(0, true), e.estadoAposEntrega(5, false)], [8, 7, 7]);
+  assert.equal(e.estadoAposEstorno({ estado: 8, saldoBruto: 5, entregueBruto: 0 }), 6);
+  assert.equal(e.estadoAposEstorno({ estado: 8, saldoBruto: 5, entregueBruto: 3 }), 7);
+  assert.equal(e.estadoAposEstorno({ estado: 6, saldoBruto: 0, entregueBruto: 0 }), 5);
+  assert.equal(e.estadoAposEstorno({ estado: 3, saldoBruto: 0, entregueBruto: 0 }), 3);
+});

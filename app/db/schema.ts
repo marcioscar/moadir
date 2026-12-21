@@ -15,6 +15,7 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 // Convenções
@@ -264,6 +265,10 @@ export const movimentosEstoque = pgTable(
     custoCentavos: centavos("custo_centavos"),
     ipiCentavos: centavos("ipi_centavos"),
     fornecedorId: integer("fornecedor_id").references(() => fornecedores.id),
+    /** movimento que este desfaz; cada um só pode ser desfeito uma vez */
+    estornoDe: bigint("estorno_de", { mode: "number" }).references(
+      (): AnyPgColumn => movimentosEstoque.id,
+    ),
     legadoDia: integer("legado_dia"),
     legadoOperacao: text("legado_operacao"),
     legadoSeq: integer("legado_seq"),
@@ -274,6 +279,8 @@ export const movimentosEstoque = pgTable(
       t.legadoOperacao,
       t.legadoSeq,
     ),
+    uniqueIndex("movimentos_estorno_idx").on(t.estornoDe),
+    index("movimentos_acabado_idx").on(t.acabadoId),
     index("movimentos_item_idx").on(t.itemTipo, t.itemNumero, t.data),
     index("movimentos_data_idx").on(t.data),
     index("movimentos_encomenda_idx").on(t.encomendaId),

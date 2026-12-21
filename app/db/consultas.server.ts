@@ -1,6 +1,6 @@
 // Leituras do site no PostgreSQL. Mesmos nomes, parâmetros e formatos de app/lib/api.ts,
 // para uma fonte poder substituir a outra.
-import { and, asc, desc, eq, gte, inArray, lte, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, sql, type SQL } from "drizzle-orm";
 import type {
   ClienteDetalhe, ClientesResposta, ComposicaoItem, DcpResposta, Encomenda, EncomendaDetalhe,
   EncomendasResposta, FatoresResposta, GuiaServicoResposta, OrcamentoItemInput, OrcamentoResposta,
@@ -13,7 +13,7 @@ import { semanaDaData } from "../regras/semana.ts";
 import { banco } from "./cliente.server.ts";
 import { hoje } from "./hoje.server.ts";
 import {
-  clientes, consumos, encomendas, fatoresSemana, guiaItens, guias, parametros,
+  clientes, consumos, encomendas, fatoresSemana, fornecedores, guiaItens, guias, movimentosEstoque, parametros,
   prejuizosHistorico, prejuizosSemana, produtos, unidades,
 } from "./schema.ts";
 
@@ -235,6 +235,67 @@ export async function obterPlanilha(id: number): Promise<PlanilhaCusto> {
     resumo: r.resumo,
     origem: e.origem ?? "", classifFiscal: e.classifFiscal ?? "", ipi: e.tributaIpi ? "S" : "N",
   };
+}
+
+// ── Entrega e entrada de material ────────────────────────────────────────────
+
+const camposMovimento = {
+  id: movimentosEstoque.id, data: movimentosEstoque.data, operacao: movimentosEstoque.operacao,
+  documento: movimentosEstoque.documento, numero: movimentosEstoque.documentoNumero,
+  quantidade: movimentosEstoque.quantidade, valorCentavos: movimentosEstoque.valorCentavos,
+  /** lançado pelo site e ainda não desfeito */
+  podeDesfazer: sql<boolean>`${movimentosEstoque.legadoDia} IS NULL AND ${movimentosEstoque.operacao} IN (1, 2)
+    AND NOT EXISTS (SELECT 1 FROM movimentos_estoque d WHERE d.estorno_de = movimentos_estoque.id)`,
+};
+
+/** Encomendas que ainda não foram entregues por completo. */
+export async function listarParaEntrega() {
+  const linhas = await selecionarEncomendas()
+    .where(lte(encomendas.estado, 7))
+    .orderBy(desc(encomendas.estado), desc(encomendas.id));
+  return linhas.map(montarEncomenda);
+}
+
+export async function buscarEntrega(id: number) {
+  const [[l], movimentos] = await Promise.all([
+    selecionarEncomendas().where(eq(encomendas.id, id)),
+    banco().select(camposMovimento).from(movimentosEstoque)
+      .where(eq(movimentosEstoque.acabadoId, id))
+      .orderBy(asc(movimentosEstoque.data), asc(movimentosEstoque.id)),
+  ]);
+  if (!l) return null;
+  const somar = (mais: number, menos: number) => {
+    const total = movimentos.reduce(
+      (t, m) => t + (m.operacao === mais ? 1 : m.operacao === menos ? -1 : 0) * bruto(m.quantidade, l.casas), 0);
+    return total / 10 ** l.casas;
+  };
+  return {
+    encomenda: montarEncomenda(l), casas: l.casas, hoje: hoje(),
+    produzida: somar(1, 3), entregue: somar(2, 4), emEstoque: l.e.saldoDisponivel, movimentos,
+  };
+}
+
+export async function telaDeEntrada() {
+  const [lista, entradas] = await Promise.all([
+    banco().select({ id: fornecedores.id, nome: fornecedores.nome }).from(fornecedores).orderBy(asc(fornecedores.nome)),
+    banco()
+      .select({
+        ...camposMovimento, produtoId: movimentosEstoque.produtoId, produtoNome: produtos.descricao,
+        unidade: produtos.unidade, fornecedorNome: fornecedores.nome,
+      })
+      .from(movimentosEstoque)
+      .innerJoin(produtos, eq(produtos.id, movimentosEstoque.produtoId))
+      .leftJoin(fornecedores, eq(fornecedores.id, movimentosEstoque.fornecedorId))
+      .where(
+        and(
+          inArray(movimentosEstoque.operacao, [1, 3]), ne(movimentosEstoque.quantidade, 0),
+          isNull(movimentosEstoque.encomendaNumero), isNotNull(movimentosEstoque.fornecedorId),
+        ),
+      )
+      .orderBy(desc(movimentosEstoque.data), desc(movimentosEstoque.id))
+      .limit(50),
+  ]);
+  return { fornecedores: lista, entradas, hoje: hoje() };
 }
 
 // ── Prejuízos ────────────────────────────────────────────────────────────────

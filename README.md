@@ -3,7 +3,7 @@
 Dashboard administrativo da **EMPAC** (clientes, produtos, relatórios de
 prejuízo) que consome a API do ERP em YottaDB.
 
-🔗 **Produção:** https://2.25.175.240.nip.io
+🔗 **Produção:** https://fabrica.empacatacadista.com.br
 
 - **Stack:** React Router 8 (SSR) · React 19 · Tailwind v4 · shadcn/ui · TanStack Table
 - **Dados:** API REST do ERP (YottaDB) na VPS, consumida nos `loader`s (server-side, sem CORS)
