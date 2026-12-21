@@ -2,6 +2,7 @@ import { redirect } from "react-router";
 import { PackagePlus } from "lucide-react";
 import type { Route } from "./+types/produtos.$id.editar";
 import { requireMinRole } from "~/lib/auth.server";
+import { codigosDeUnidade, opcoesDeGrupo } from "~/db/grupos.server";
 import { obterProduto } from "~/db/consultas.server";
 import { alterarProduto } from "~/db/gravacoes.server";
 import { ProdutoFormulario } from "~/components/produto-formulario";
@@ -16,8 +17,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   await requireMinRole(request, "gerente");
   const id = Number(params.id);
   if (!id) throw new Response("ID inválido", { status: 400 });
-  const produto = await obterProduto(id);
-  return { produto };
+  const [produto, grupos, unidades] = await Promise.all([obterProduto(id), opcoesDeGrupo(), codigosDeUnidade()]);
+  return { produto, grupos, unidades };
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
@@ -32,6 +33,7 @@ export async function action({ request, params }: Route.ActionArgs) {
   const resultado = await alterarProduto(id, {
     descricao: get("descricao"),
     unidade: get("unidade"),
+    grupo: get("grupo"),
     custo: getNum("custo"),
     venda: getNum("venda"),
     local: get("local"),
@@ -70,6 +72,8 @@ export default function EditarProdutoPage({
       </div>
 
       <ProdutoFormulario
+        grupos={loaderData.grupos}
+        unidades={loaderData.unidades}
         produto={produto}
         erro={(actionData as { erro?: string } | undefined)?.erro}
       />

@@ -187,6 +187,10 @@ export async function mesclar(
   try {
     // o site continua abrindo; quem for gravar espera a importação terminar
     await c.query(`LOCK TABLE ${lista(ORDEM)} IN SHARE ROW EXCLUSIVE MODE`);
+    // unidade sem uso pode ter sido excluída no site: volta se o Windows passou a usá-la
+    const usadas = new Set(Object.values(mudancas).flat().map((m) => m.n.unidade).filter(Boolean));
+    await c.query("INSERT INTO unidades SELECT * FROM json_populate_recordset(NULL::unidades, $1) ON CONFLICT DO NOTHING",
+      [JSON.stringify((tn.tabelas.unidades ?? []).filter((u) => usadas.has(u.codigo)))]);
     for (const t of ORDEM) {
       if (t === "consumos") await ligarMovimentos(c, mudancas[t], trocas);
       const conta = { tabela: t, novas: 0, alteradas: 0 };

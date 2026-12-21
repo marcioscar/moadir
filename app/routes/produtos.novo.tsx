@@ -2,6 +2,7 @@ import { redirect } from "react-router";
 import { PackagePlus } from "lucide-react";
 import type { Route } from "./+types/produtos.novo";
 import { requireMinRole } from "~/lib/auth.server";
+import { codigosDeUnidade, opcoesDeGrupo } from "~/db/grupos.server";
 import { criarProduto } from "~/db/gravacoes.server";
 import { ProdutoFormulario } from "~/components/produto-formulario";
 
@@ -13,7 +14,8 @@ export function meta({}: Route.MetaArgs) {
 
 export async function loader({ request }: Route.LoaderArgs) {
   await requireMinRole(request, "gerente");
-  return null;
+  const [grupos, unidades] = await Promise.all([opcoesDeGrupo(), codigosDeUnidade()]);
+  return { grupos, unidades };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -27,6 +29,7 @@ export async function action({ request }: Route.ActionArgs) {
     codigo: getNum("codigo"),
     descricao: get("descricao"),
     unidade: get("unidade"),
+    grupo: get("grupo"),
     custo: getNum("custo"),
     venda: getNum("venda"),
     local: get("local"),
@@ -45,6 +48,7 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function NovoProdutoPage({
+  loaderData,
   actionData,
 }: Route.ComponentProps) {
   return (
@@ -56,12 +60,14 @@ export default function NovoProdutoPage({
             Novo Produto
           </h1>
           <p className="text-sm text-muted-foreground">
-            Matéria-prima, hora-máquina ou qualquer item cadastrado no ^EPR.
+            Matéria-prima, hora-máquina ou qualquer item do cadastro.
           </p>
         </div>
       </div>
 
       <ProdutoFormulario
+        grupos={loaderData.grupos}
+        unidades={loaderData.unidades}
         erro={(actionData as { erro?: string } | undefined)?.erro}
       />
     </main>

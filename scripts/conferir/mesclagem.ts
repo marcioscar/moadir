@@ -118,4 +118,14 @@ passo("resultado idêntico ao da carga completa, tabela por tabela");
 const outra = await mesclar(c, { ...novo, sha256: "z" }, opc);
 assert.deepEqual([outra.tabelas, outra.conflitos], [[], []]);
 passo("importar de novo os mesmos dados não muda nada");
+
+// unidade excluída no site volta quando o Windows passa a usá-la
+await c.query("DELETE FROM unidades WHERE codigo='TN'");
+const epr = novo.globais.get("EPR")!.map((n) => ({ ...n }));
+const alvo = epr.find((n) => n.chave.length === 3 && /^[^^]+\^KG\^/.test(n.valor))!;
+alvo.valor = alvo.valor.replace("^KG^", "^TN^");
+const comUnidade = await mesclar(c, { ...novo, sha256: "w", globais: new Map([["EPR", epr]]) }, opc);
+assert.ok(comUnidade.gravado);
+assert.equal((await um("SELECT unidade u FROM produtos WHERE id=$1", Number(alvo.chave[2]))).u, "TN");
+passo("unidade excluída no site volta se o Windows a usa");
 await c.end();

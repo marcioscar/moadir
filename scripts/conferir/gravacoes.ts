@@ -9,6 +9,7 @@ import * as ext from "../../app/db/extrusoras.server.ts";
 import * as fec from "../../app/db/fechamento.server.ts";
 import { listarDcp, obterRelatorio } from "../../app/db/consultas.server.ts";
 import * as forn from "../../app/db/fornecedores.server.ts";
+import * as gru from "../../app/db/grupos.server.ts";
 import * as horas from "../../app/db/horas.server.ts";
 import * as g from "../../app/db/gravacoes.server.ts";
 import { nomeDoBanco, novoCliente, urlDoBanco } from "../banco/conexao.ts";
@@ -166,13 +167,56 @@ await g.alterarProduto(cod, { ...prod, custo: lido.custo, venda: lido.venda }, A
 const relido = await ler.obterProduto(cod);
 assert.deepEqual([relido.custo, relido.venda], [lido.custo, lido.venda]);
 assert.deepEqual([lido.local, lido.peso, lido.grupo, lido.unidade, lido.tributadoIpi], ["B-1-02", 1.3, "1.3.13", "KG", "S"]);
-assert.equal((await g.criarProduto({ ...prod, codigo: cod }, AUTOR)).erro, "codigo ja cadastrado");
+assert.equal((await g.criarProduto({ ...prod, codigo: cod, grupo: "1.3.13" }, AUTOR)).erro, "codigo ja cadastrado");
 assert.ok((await g.alterarProduto(cod, { ...prod, venda: 21 }, AUTOR)).ok);
 assert.ok(Math.abs((await ler.obterProduto(cod)).venda - 21) < passoIndice);
 assert.equal((await g.alterarProduto(cod, { ...prod, unidade: "QQ" }, AUTOR)).ok, false);
 assert.deepEqual(await g.definirFator("3501", 20000, AUTOR), { ok: true, semana: "35/01", fator: 20000 });
 assert.equal((await g.definirFator("35A1", 1, AUTOR)).ok, false);
 passo("produto e fator da semana");
+
+// grupos e unidades
+await c.query("DELETE FROM unidades WHERE codigo='ZZ9'");
+const nomeG = `Teste ${Date.now()}`;
+const gr = (await gru.criarGrupo("", nomeG, AUTOR)).codigo!;
+assert.match(gr, /^\d+\.0\.0$/);
+assert.equal((await gru.criarGrupo("", nomeG.toUpperCase(), AUTOR)).ok, false);
+const cla = (await gru.criarGrupo(gr, "Classe", AUTOR)).codigo!;
+assert.equal(cla, gr.replace(".0.0", ".1.0"));
+const fams = await Promise.all(["A", "B", "C"].map((n) => gru.criarGrupo(cla, n, AUTOR)));
+assert.deepEqual(fams.map((f) => f.codigo).sort(), [1, 2, 3].map((n) => cla.replace(/0$/, String(n))));
+const fam = fams[0].codigo!;
+for (const [pai, n] of [[fam, "x"], ["9999.0.0", "x"], ["1.x", "x"], ["0.0.0", "x"], [gr, " "], [cla, "a"]]) assert.equal((await gru.criarGrupo(pai, n, AUTOR)).ok, false);
+assert.ok((await gru.nomearGrupo(fam, "Renomeada", AUTOR)).ok);
+assert.equal((await gru.nomearGrupo("9999.1.1", "x", AUTOR)).ok, false);
+const semGrupo = await g.criarProduto({ ...prod, codigo: cod + 1 }, AUTOR);
+assert.equal(semGrupo.erro, "escolha o grupo do produto");
+assert.equal((await g.criarProduto({ ...prod, codigo: cod + 1, grupo: cla }, AUTOR)).ok, false);
+assert.ok((await g.criarProduto({ ...prod, codigo: cod + 1, grupo: fam, modeloId: pig }, AUTOR)).ok);
+assert.equal((await ler.obterProduto(cod + 1)).grupo, fam);
+for (const x of [fam, cla, gr]) assert.equal((await gru.excluirGrupo(x, AUTOR)).ok, false);
+assert.ok((await gru.arvoreDeGrupos()).some((n) => n.codigo === gr && n.produtos === 1));
+assert.ok((await gru.opcoesDeGrupo()).some((o) => o.rotulo === `${fam} — ${nomeG} / Classe / Renomeada`));
+assert.ok((await g.alterarProduto(cod + 1, { ...prod, grupo: "1.3.13" }, AUTOR)).ok);
+assert.ok((await g.alterarProduto(cod + 1, prod, AUTOR)).ok);
+assert.equal((await ler.obterProduto(cod + 1)).grupo, "1.3.13");
+assert.equal((await gru.excluirGrupo(cla, AUTOR)).ok, false); // ainda tem famílias
+for (const x of [...fams.map((f) => f.codigo!), cla, gr]) assert.ok((await gru.excluirGrupo(x, AUTOR)).ok);
+const orfao = await um("SELECT p.id, p.grupo||'.'||p.classe||'.'||p.familia AS c FROM produtos p WHERE familia > 0 AND NOT EXISTS (SELECT 1 FROM grupos g WHERE g.grupo=p.grupo AND g.classe=p.classe AND g.familia=p.familia) LIMIT 1");
+if (orfao) {
+  assert.ok((await g.alterarProduto(orfao.id, prod, AUTOR)).ok); // código sem nome não impede alterar o resto
+  assert.ok((await gru.nomearGrupo(orfao.c, "Ganhou nome", AUTOR)).ok);
+}
+const zz = await Promise.all([1, 2].map(() => gru.criarUnidade("zz9", 2, AUTOR)));
+assert.equal(zz.filter((x) => x.ok).length, 1);
+for (const [u, casas] of [["", 0], ["1A", 0], ["ABCD", 0], ["Q", 4], ["Q", Number.NaN]] as const) assert.equal((await gru.criarUnidade(u, casas, AUTOR)).ok, false);
+assert.ok((await gru.alterarCasas("ZZ9", 3, AUTOR)).ok);
+assert.ok((await g.alterarProduto(cod + 1, { ...prod, unidade: "ZZ9" }, AUTOR)).ok);
+assert.equal((await gru.excluirUnidade("ZZ9", AUTOR)).ok, false);
+assert.equal((await gru.alterarCasas("KG", 2, AUTOR)).ok, false);
+assert.ok((await g.alterarProduto(cod + 1, prod, AUTOR)).ok);
+assert.ok((await gru.excluirUnidade("ZZ9", AUTOR)).ok);
+passo("grupos e unidades: numeração, nome, uso no produto e exclusão só sem uso");
 
 // clientes
 const ficha = {
@@ -374,7 +418,7 @@ assert.equal((await fec.fecharPlanilha(antiga, AUTOR)).ok, false);
 passo("fechamento: uma vez só, soma na semana e nos relatórios, reabre e recusa as do sistema antigo");
 
 const a = await um("SELECT count(*)::int n, count(DISTINCT acao)::int acoes FROM auditoria WHERE autor=$1", AUTOR);
-assert.equal(a.acoes, 30);
+assert.equal(a.acoes, 36);
 passo(`auditoria: ${a.n} registros, só do que foi gravado`);
 await c.end();
 process.exit(0);

@@ -11,9 +11,13 @@ import { ProdutoPicker } from "~/components/produto-picker";
 type Props = {
   produto?: ProdutoDetalhe;
   erro?: string;
+  grupos: { codigo: string; rotulo: string }[];
+  unidades: string[];
 };
 
-export function ProdutoFormulario({ produto, erro }: Props) {
+const SELECT = "mt-1 h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm";
+
+export function ProdutoFormulario({ produto, erro, grupos, unidades }: Props) {
   const nav = useNavigation();
   const salvando = nav.state === "submitting";
   const editando = Boolean(produto);
@@ -64,7 +68,7 @@ export function ProdutoFormulario({ produto, erro }: Props) {
                 </div>
                 <input type="hidden" name="modeloId" value={modeloId} />
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Copia a classificação interna de um produto parecido
+                  Copia o grupo, os pontos de estoque e a embalagem de um produto parecido
                   (não altera descrição, custo, venda etc.).
                 </p>
               </div>
@@ -85,20 +89,26 @@ export function ProdutoFormulario({ produto, erro }: Props) {
             />
           </div>
 
+          <div>
+            <Label htmlFor="grupo">
+              Grupo <span className="text-destructive">*</span>
+            </Label>
+            <select id="grupo" name="grupo" required={!modeloId} defaultValue={produto?.grupo ?? ""} className={SELECT}>
+              {!editando && <option value="">{modeloId ? "O mesmo do produto copiado" : "Escolha"}</option>}
+              {produto && !grupos.some((g) => g.codigo === produto.grupo) && <option value={produto.grupo}>{produto.grupo} (sem nome)</option>}
+              {grupos.map((g) => <option key={g.codigo} value={g.codigo}>{g.rotulo}</option>)}
+            </select>
+          </div>
+
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <div>
               <Label htmlFor="unidade">
                 Unidade <span className="text-destructive">*</span>
               </Label>
-              <Input
-                id="unidade"
-                name="unidade"
-                required
-                maxLength={3}
-                placeholder="KG, HC, MIL..."
-                defaultValue={produto?.unidade ?? ""}
-                className="mt-1"
-              />
+              <select id="unidade" name="unidade" required defaultValue={produto?.unidade ?? ""} className={SELECT}>
+                <option value="" disabled>Escolha</option>
+                {unidades.map((u) => <option key={u}>{u}</option>)}
+              </select>
             </div>
             <div>
               <Label htmlFor="custo">

@@ -81,6 +81,8 @@ export type ProdutoDetalhe = Produto & {
 export type SalvarProdutoParams = {
   descricao: string;
   unidade: string;
+  /** "grupo.classe.familia"; vazio mantém o atual, ou copia o do produto modelo */
+  grupo?: string;
   /** Preço em R$ de hoje (o backend converte pro índice base gravado) */
   custo: number;
   venda: number;

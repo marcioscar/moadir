@@ -16,6 +16,7 @@ import { calcularConsumo } from "../regras/estoque.ts";
 import { UNIDADE_HORA } from "../regras/horas.ts";
 import { calcularGuia, type PesosGuia } from "../regras/guia.ts";
 import { indiceDoPreco, precoDoIndice } from "../regras/precos.ts";
+import { familiaEscolhida } from "./grupos.server.ts";
 import { hoje } from "./hoje.server.ts";
 import {
   auditar, casasDaUnidade, centavos, comCasas, dataDoMovimento, dataValida, fatorEm, gravar, inteiro,
@@ -73,14 +74,17 @@ export async function criarProduto(
     const id = inteiro(p.codigo);
     if (id <= 0) throw new Recusa("codigo invalido");
     const campos = await camposDoProduto(tx, p);
+    const escolhido = p.grupo ? await familiaEscolhida(tx, p.grupo) : null;
     const [modelo] = p.modeloId
       ? await tx.select().from(produtos).where(eq(produtos.id, inteiro(p.modeloId)))
       : [];
+    const classificacao = escolhido ?? (modelo && { grupo: modelo.grupo, classe: modelo.classe, familia: modelo.familia });
+    if (!classificacao) throw new Recusa("escolha o grupo do produto");
     const [novo] = await tx
       .insert(produtos)
       .values({
         id, ...campos,
-        grupo: modelo?.grupo ?? 1, classe: modelo?.classe ?? 1, familia: modelo?.familia ?? 1,
+        ...classificacao,
         pontoMinimo: modelo?.pontoMinimo, pontoPedido: modelo?.pontoPedido, pontoMaximo: modelo?.pontoMaximo,
         embalagem: modelo?.embalagem, faixaDesconto: modelo?.faixaDesconto,
       })
@@ -97,7 +101,9 @@ export async function alterarProduto(id: number, p: SalvarProdutoParams, autor: 
     const [antes] = await tx.select().from(produtos).where(eq(produtos.id, id)).for("update");
     if (!antes) throw new Recusa("produto nao encontrado");
     const campos = await camposDoProduto(tx, p);
-    const [depois] = await tx.update(produtos).set(campos).where(eq(produtos.id, id)).returning();
+    const atual = `${antes.grupo ?? 0}.${antes.classe ?? 0}.${antes.familia ?? 0}`;
+    const grupo = p.grupo && p.grupo !== atual ? await familiaEscolhida(tx, p.grupo) : {};
+    const [depois] = await tx.update(produtos).set({ ...campos, ...grupo }).where(eq(produtos.id, id)).returning();
     await auditar(tx, autor, "produto.alterar", id, antes, depois);
     return { ok: true, id };
   });

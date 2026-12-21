@@ -30,6 +30,8 @@ export default [
     route("entregas", "routes/entregas.tsx"),
     route("entregas/:id", "routes/entregas.$id.tsx"),
     route("horas", "routes/horas.tsx"),
+    route("grupos", "routes/grupos.tsx"),
+    route("unidades", "routes/unidades.tsx"),
     route("fornecedores", "routes/fornecedores.tsx"),
     route("fornecedores/novo", "routes/fornecedores.novo.tsx"),
     route("fornecedores/:id", "routes/fornecedores.$id.tsx"),

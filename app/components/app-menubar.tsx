@@ -17,6 +17,8 @@ import {
   ShoppingCartIcon,
   ContactIcon,
   BoxesIcon,
+  FolderTreeIcon,
+  RulerIcon,
   DownloadIcon,
   LayersIcon,
   ListChecksIcon,
@@ -40,11 +42,13 @@ type UserInfo = { id: string; nome: string; email: string; role: Role };
 const GRUPOS = [
   {
     label: "Cadastros",
-    prefixos: ["/clientes", "/produtos", "/fornecedores", "/compras"],
+    prefixos: ["/clientes", "/produtos", "/grupos", "/unidades", "/fornecedores", "/compras"],
     minRole: "gerente" as Role,
     itens: [
       { label: "Clientes", path: "/clientes", icon: UsersIcon },
       { label: "Produtos", path: "/produtos", icon: PackageIcon },
+      { label: "Grupos de Produtos", path: "/grupos", icon: FolderTreeIcon },
+      { label: "Unidades", path: "/unidades", icon: RulerIcon },
       { label: "Fornecedores", path: "/fornecedores", icon: ContactIcon },
       { label: "Compras", path: "/compras", icon: ShoppingCartIcon },
     ],
