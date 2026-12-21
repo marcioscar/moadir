@@ -10,7 +10,8 @@
     "banco:gerar": "drizzle-kit generate",
     "banco:migrar": "node --env-file-if-exists=.env scripts/banco/migrar.ts",
     "importar": "node --env-file-if-exists=.env scripts/importar/importar.ts",
-    "test": "node --test \"scripts/**/*.test.ts\"",
+    "conferir": "node --env-file-if-exists=.env scripts/conferir/conferir.ts",
+    "test": "node --test \"scripts/**/*.test.ts\" \"app/regras/*.test.ts\"",
     "typecheck": "react-router typegen && tsc"
   },
   "dependencies": {

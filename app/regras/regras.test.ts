@@ -1,0 +1,116 @@
+// Números inventados, com contas feitas à mão. A conferência com o MUMPS é scripts/conferir.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { dec, paraBruto } from "./decimal.ts";
+import { calcularConsumo, valorDoConsumo } from "./estoque.ts";
+import { calcularGuia, medidasDoProduto } from "./guia.ts";
+import { calcularItemOrcamento } from "./orcamento.ts";
+import { calcularPlanilha } from "./planilha.ts";
+import { indiceDoPreco, precoDoIndice } from "./precos.ts";
+import { semanaDaData } from "./semana.ts";
+
+test("decimal não perde centavo e corta em direção ao zero", () => {
+  assert.equal(paraBruto(1.005, 2), 101);
+  assert.equal(paraBruto("-1.005", 2), -101);
+  assert.equal(paraBruto(1e-7, 3), 0);
+  assert.equal(dec(-7).dividirInteiro(2).numero(), -3);
+  assert.equal(dec(0.1).mais(0.2).toString(), "0.3");
+  assert.equal(dec("-0.05").toString(), "-0.05");
+  assert.throws(() => dec("1,5"));
+  assert.throws(() => dec(1).dividirInteiro(0));
+});
+
+test("semana vira no 7º dia do ano", () => {
+  assert.equal(semanaDaData("2026-01-06").chave, "2601");
+  assert.equal(semanaDaData("2026-01-07").chave, "2602");
+  assert.equal(semanaDaData("2024-12-31").rotulo, "24/53");
+  assert.throws(() => semanaDaData("31/12/2024"));
+});
+
+test("preço da semana e volta para o índice", () => {
+  assert.equal(precoDoIndice(1000, 15000), 1500);
+  assert.equal(precoDoIndice(333, 15000), 499);
+  assert.equal(indiceDoPreco(15, 15000), 1000);
+});
+
+test("valor do consumo corta duas vezes, na ordem", () => {
+  const c = { quantidadeBruta: 1999, casas: 3, indiceCusto: 333, fator: 15001 };
+  // 333 x 15001 \ 1000 = 4995; 4995 x 1999 \ 10000 = 998
+  assert.equal(valorDoConsumo({ ...c, operacao: 2 }), 998);
+  assert.equal(valorDoConsumo({ ...c, operacao: 4 }), -998);
+});
+
+test("consumo respeita saldo e encomenda fechada", () => {
+  const p = {
+    estadoEncomenda: 2, operacao: 2, quantidade: 1.5, unidade: "KG", casas: 3,
+    saldoBruto: 1500, indiceCusto: 1000, fator: 10000,
+  };
+  assert.deepEqual(calcularConsumo(p), { ok: true, quantidadeBruta: 1500, saldoBruto: 0, valorCentavos: 1500 });
+  assert.equal(calcularConsumo({ ...p, quantidade: 1.501 }).ok, false);
+  assert.equal(calcularConsumo({ ...p, estadoEncomenda: 6 }).ok, false);
+  const volta = calcularConsumo({ ...p, operacao: 4 });
+  assert.ok(volta.ok && volta.saldoBruto === 3000 && volta.valorCentavos === -1500);
+});
+
+const planilha = {
+  casas: 3, fator: 10000, quantidadeBruta: 10000, produzidaBruta: 9000, aceitaAprox: true,
+  vendaCentavos: 10000, pesoDecimos: 50000, comissaoPct: 3, diasPrazo: 28, icmsPct: 12,
+  consumos: [
+    { operacao: 2, unidade: "KG", casas: 3, quantidadeBruta: 50000, indiceCusto: 1000 },
+    { operacao: 4, unidade: "KG", casas: 3, quantidadeBruta: 2000, indiceCusto: 100 },
+  ],
+};
+
+test("planilha de custo", () => {
+  const { qtdBase, consumos, resumo: r } = calcularPlanilha(planilha);
+  assert.equal(qtdBase, 9000);
+  assert.deepEqual(consumos, [50000, -200]);
+  assert.equal(r.vendasTotal, 90000);
+  assert.deepEqual(
+    [r.direto, r.indireto, r.custoVendas, r.cFinanceiro, r.icms, r.irPisCofins],
+    [49800, 9900, 2700, 2142, 10800, 5346],
+  );
+  assert.equal(r.total, 80688);
+  assert.equal(r.resultado, 9312);
+  assert.equal(r.kgDif, 48000 - 450000);
+});
+
+test("planilha: quem não aceita aproximado paga o pedido; sem produção não divide por zero", () => {
+  assert.equal(calcularPlanilha({ ...planilha, aceitaAprox: false }).qtdBase, 10000);
+  const vazia = calcularPlanilha({ ...planilha, produzidaBruta: 0 });
+  assert.equal(vazia.resumo.vendasTotal, 0);
+  assert.equal(vazia.resumo.posCalc, 0);
+  assert.equal(vazia.resumo.paraLucro, 0);
+});
+
+test("medidas saem do nome do produto", () => {
+  const m = medidasDoProduto("SLBNI2 30x40,5X0,010 20l");
+  assert.deepEqual(
+    [m.largura.numero(), m.comprimento.numero(), m.espessura.numero(), m.cores, m.solda],
+    [300, 405, 10, 2, "SL"],
+  );
+});
+
+test("guia: metros e pesos", () => {
+  const p = {
+    produto: "SFBN 30X40X0,010", quantidadeBruta: 10000, larguraDupla: false, temPigmento: true,
+    pesos: { modo: "pct" as const, polietilenoPct: 60, pigmentoPct: 2.5 },
+  };
+  const g = calcularGuia(p);
+  // 10000 x 300 x 400 x 10 \ 10^7 x 94 = 112800 g
+  assert.deepEqual(g.gramas, { polietileno: 67680, mistura: 42300, pigmento: 2820 });
+  assert.equal(g.metros, 4000);
+  assert.equal(g.larguraExtrusaoMm, 300);
+  const dupla = calcularGuia({ ...p, produto: "SLBN 30X40X0,010", larguraDupla: true });
+  assert.deepEqual([dupla.metros, dupla.larguraExtrusaoMm, dupla.larguraDupla], [1500, 800, true]);
+});
+
+test("orçamento", () => {
+  const indice = (id: number) => ({ 300: 1000, 7: 500, 8: 2000 })[id] ?? 0;
+  const item = { codigo: "SBPI2", quantidadeKg: 0, larguraCm: 50, pigmentoId: 7, tintaId: 8 };
+  // (1000 + 500 + 0,5 m x 2000 x 1,5) x 1,2 = 3600
+  assert.deepEqual(calcularItemOrcamento(item, indice, 12000), {
+    quantidadeKg: 120, precoKgCentavos: 3600, valorCentavos: 432000,
+  });
+  assert.equal(calcularItemOrcamento({ ...item, codigo: "XZ" }, indice, 12000), null);
+});
