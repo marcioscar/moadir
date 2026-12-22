@@ -140,7 +140,7 @@ function Campo({
   className?: string;
 }) {
   return (
-    <div className={className}>
+    <div className={cn("min-w-0 [overflow-wrap:anywhere]", className)}>
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="text-sm font-medium">{value}</p>
     </div>
