@@ -17,6 +17,7 @@ import {
   ShoppingCartIcon,
   ContactIcon,
   BoxesIcon,
+  CylinderIcon,
   FolderTreeIcon,
   RulerIcon,
   DownloadIcon,
@@ -66,7 +67,8 @@ const GRUPOS = [
       { label: "Horas de Máquina", path: "/horas", icon: ClockIcon },
       { label: "Produção e Entrega", path: "/entregas", icon: TruckIcon },
       { label: "Entrada de Estoque", path: "/entrada-estoque", icon: WarehouseIcon },
-      { label: "Orçamento", path: "/orcamento", icon: CalculatorIcon },
+      { label: "Orçamento de Sacos", path: "/orcamento", icon: CalculatorIcon },
+      { label: "Orçamento de Bobinas", path: "/orcamento/bobinas", icon: CylinderIcon },
     ],
   },
   {

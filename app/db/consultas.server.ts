@@ -6,6 +6,7 @@ import type {
   EncomendasResposta, FatoresResposta, GuiaServicoResposta, OrcamentoItemInput, OrcamentoResposta,
   PlanilhaCusto, Produto, ProdutoDetalhe, ProdutosResposta, RelatorioResposta, SemanaDcp,
 } from "../lib/api.ts";
+import { PRODUTO_BASE_BOBINA } from "../regras/bobina.ts";
 import { calcularItemOrcamento, PRODUTO_DO_MATERIAL } from "../regras/orcamento.ts";
 import { calcularPlanilha } from "../regras/planilha.ts";
 import { fatorOuBase, precoDoIndice } from "../regras/precos.ts";
@@ -461,4 +462,13 @@ export async function calcularOrcamento(itens: OrcamentoItemInput[]): Promise<Or
       };
     }),
   };
+}
+
+/** Custo do material-base e fator da semana para o orçamento de bobinas. */
+export async function baseDoOrcamentoDeBobina(): Promise<{ indice: number; fator: number }> {
+  const [[p], fator] = await Promise.all([
+    banco().select({ indice: produtos.indiceCusto }).from(produtos).where(eq(produtos.id, PRODUTO_BASE_BOBINA)),
+    fatorDaSemana(semanaDaData(hoje()).chave),
+  ]);
+  return { indice: p?.indice ?? 0, fator };
 }

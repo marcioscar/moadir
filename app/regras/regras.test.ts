@@ -5,6 +5,7 @@ import { dec, paraBruto } from "./decimal.ts";
 import { calcularConsumo, valorDoConsumo } from "./estoque.ts";
 import { calcularGuia, medidasDoProduto } from "./guia.ts";
 import { normalizarDimensoes } from "../lib/produto.ts";
+import { cotarBobina, cotarCobertura, validarBobina } from "./bobina.ts";
 import { calcularItemOrcamento } from "./orcamento.ts";
 import { calcularPlanilha } from "./planilha.ts";
 import { indiceDoPreco, precoDoIndice } from "./precos.ts";
@@ -205,4 +206,23 @@ test("cartão de estoque: saldo volta do atual até o início", async () => {
 test("semana do fechamento, conferida com os prejuízos do sistema antigo", () => {
   for (const [data, semana] of [["2026-01-02", 1], ["2026-01-07", 1], ["2026-01-08", 2], ["2026-08-28", 35], ["2026-09-04", 36], ["2026-12-31", 53]] as const)
     assert.deepEqual(semanaDoFechamento(data), { ano: 2026, semana });
+});
+
+test("bobina e cobertura: contas do OR5/OR6 feitas à mão", () => {
+  const base = { pigmentado: false, frente: 0, verso: 0, chapado: false };
+  // custo = 19401 * (593*180) \ 10000 \ 10 = 20708
+  const lisa = cotarBobina({ ...base, quantidadeKg: 500, larguraMm: 600, espessura: 10 }, 593, 19401);
+  // tamanho 6000 → +8%; 500 kg = 6 vezes o mínimo de 80 → 18%; 108000*0,82 = 88560 → 88560*20708*112\1e8
+  assert.deepEqual(lisa, { codigo: "BT", quantidadeKg: 500, minimoKg: 80, abaixoDoMinimo: false, descontoPct: 18, precoKgCentavos: 2053, totalCentavos: 1_026_500 });
+  const imp = cotarBobina({ quantidadeKg: 100, larguraMm: 400, espessura: 5, pigmentado: true, frente: 2, verso: 1, chapado: true }, 593, 19401);
+  // tamanho 2000 → +25%; pigmento 125*1,08 = 135; chapado 2 cores 1760*4 = 7040, verso 920*4 = 3680; abaixo de 125 kg cobra 125
+  assert.deepEqual(imp, { codigo: "BPIC2+1", quantidadeKg: 125, minimoKg: 125, abaixoDoMinimo: true, descontoPct: 0, precoKgCentavos: 3379, totalCentavos: 422_375 });
+  assert.match(validarBobina({ ...base, quantidadeKg: 10, larguraMm: 600, espessura: 10, verso: 1 })!, /verso/);
+  assert.match(validarBobina({ ...base, quantidadeKg: 10, larguraMm: 39, espessura: 10 })!, /largura/);
+  // 1000 m² com folha de 4 m = 250 m; 400*250*10\10 = 100 kg; bobina de 2 m: +2%, sem desconto (1 vez e sobra)
+  const cob = cotarCobertura({ larguraCm: 400, espessura: 10, areaM2: 1000 }, 593, 19401);
+  assert.equal(cob.metros, 250);
+  assert.equal(cob.pesoKg, 100);
+  assert.equal(cob.precoKgCentavos, 2365);
+  assert.equal(cob.totalCentavos, 236_500);
 });

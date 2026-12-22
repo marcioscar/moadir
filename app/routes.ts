@@ -59,6 +59,7 @@ export default [
     route("encomendas/:id/consumo", "routes/encomendas.$id.consumo.tsx"),
     route("guia-servico/:id", "routes/guia-servico.$id.tsx"),
     route("orcamento", "routes/orcamento.tsx"),
+    route("orcamento/bobinas", "routes/orcamento.bobinas.tsx"),
   ]),
 
   // API routes (sem layout)
