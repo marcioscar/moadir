@@ -7,7 +7,7 @@
 set -euo pipefail
 
 APP_DIR="${APP_DIR:-/opt/moadir}"
-git config --global --add safe.directory "$APP_DIR" 2>/dev/null || true
+git config --global --replace-all safe.directory "$APP_DIR" "^$APP_DIR\$" 2>/dev/null || true
 cd "$APP_DIR"
 
 # fetch silencioso; se a rede falhar, sai sem erro (tenta de novo no próximo tick)

@@ -38,7 +38,7 @@ fi
 # atualizamos e RE-EXECUTAMOS a versão recém-baixada deste próprio script.
 # (Pulado no bootstrap via curl|bash, quando o arquivo ainda não está no disco.)
 if [[ "${MOADIR_REEXEC:-}" != "1" && -f "$APP_DIR/deploy/setup.sh" ]]; then
-  git config --global --add safe.directory "$APP_DIR" 2>/dev/null || true
+  git config --global --replace-all safe.directory "$APP_DIR" "^$APP_DIR\$" 2>/dev/null || true
   [[ -d "$APP_DIR/.git" ]] && git -C "$APP_DIR" pull --ff-only --quiet || true
   exec env MOADIR_REEXEC=1 bash "$APP_DIR/deploy/setup.sh" "$@"
 fi
@@ -58,7 +58,7 @@ apt-get install -y nginx git certbot python3-certbot-nginx
 corepack enable
 
 # 3. Código --------------------------------------------------------------------
-git config --global --add safe.directory "$APP_DIR" 2>/dev/null || true
+git config --global --replace-all safe.directory "$APP_DIR" "^$APP_DIR\$" 2>/dev/null || true
 if [[ -d "$APP_DIR/.git" ]]; then
   log "Atualizando código em $APP_DIR"
   git -C "$APP_DIR" pull --ff-only
